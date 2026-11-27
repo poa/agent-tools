@@ -1,57 +1,51 @@
-## Agent Tools
-### Pi
+# Agent Tools
 
-Портативные настройки Pi-агента живут в каталоге [`pi/`](pi/) этого репозитория:
+Personal settings for several coding agents, kept in one git repo and shared between workstations. Each tool has its own folder and installer.
 
-| Артефакт | Назначение |
+| Tool | Folder | Install |
+|---|---|---|
+| Claude Code | [`claude/`](claude/README.md) | `bash claude/install.sh` |
+| Codex CLI | [`codex/`](codex/README.md) | `bash codex/install.sh` |
+| Pi | [`pi/`](pi/) | `bash pi/install.sh` |
+
+Shared parts: [`skills/`](skills/) (agent skills), [`patches/`](patches/) (patches for other repos), [`docs/`](docs/README.md) (ideas, plans, decisions). Rules for agents are in [`AGENTS.md`](AGENTS.md).
+
+## Pi
+
+The portable Pi agent settings live in [`pi/`](pi/):
+
+| Artifact | Purpose |
 |---|---|
-| `pi/extensions/status-bar.ts` | Кастомный футер: цветная строка 1 (`user@host:path ⎇ branch`) с палитрой из `footer-info.md`, выровненное вправо имя сессии, метрики токенов/tok/s, контекст по `getContextUsage()`, статусы расширений. |
-| `pi/extensions/titlebar-spinner.ts` | Спиннер в заголовке вкладки терминала во время работы агента. |
-| `pi/extensions/dump-prompt.ts` | Команда `/dump-prompt [path]`: пишет текущий эффективный системный промпт в файл и печатает сводку. Без `path` — `/tmp/pi-system-prompt.txt`. |
-| `pi/keybindings.json` | Биндинги: `ctrl+-`/`alt+z` undo и др. |
-| `pi/install.sh` | Установщик: симлинкует расширения и keybindings в `~/.pi/agent/`, бэкапит существующие keybindings. Не трогает `settings.json`/`mindsets.json`. |
+| `pi/extensions/status-bar.ts` | Custom footer: colored line 1 (`user@host:path ⎇ branch`) with the palette from `footer-info.md`, the session name aligned right, token and tok/s metrics, context from `getContextUsage()`, extension statuses. |
+| `pi/extensions/titlebar-spinner.ts` | Spinner in the terminal tab title while the agent works. |
+| `pi/extensions/dump-prompt.ts` | Command `/dump-prompt [path]`: writes the current effective system prompt to a file and prints a summary. Without `path`, it writes `/tmp/pi-system-prompt.txt`. |
+| `pi/keybindings.json` | Key bindings: `ctrl+-`/`alt+z` undo and others. |
+| `pi/install.sh` | Installer: symlinks the extensions and keybindings into `~/.pi/agent/`, backs up existing keybindings. Does not touch `settings.json`/`mindsets.json`. |
 
-Палитра цветов футера описана в [`footer-info.md`](footer-info.md).
+The footer color palette is in [`footer-info.md`](footer-info.md).
 
-### Установка на другой машине
+### Install on another machine
 
 ```bash
-git clone <ваш-агент-tools-remote>
+git clone <agent-tools remote>
 cd agent-tools
-bash pi/install.sh   # симлинкует расширения и keybindings
+bash pi/install.sh   # symlinks the extensions and keybindings
 ```
 
-Затем в Pi: `/reload`, потом `/status-bar` (включить кастомный футер).
+Then in Pi: run `/reload`, then `/status-bar` (turns on the custom footer).
 
-## Заметки
+### Notes
 
-- **Симлинки, а не копии**: `install.sh` создаёт симлинки из `pi/extensions/` в
-  `~/.pi/agent/extensions/`. Изменения в репо подхватываются после `git pull`
-  (на другой машине) и `/reload` (в Pi). Не редактируйте файлы через
-  `~/.pi/agent/extensions/` — правьте исходник в репо.
-- **Активация команд**: расширения глобальные, но новые команды видны только
-  после перезапуска Pi или `/reload`. Команды меню: `/status-bar`
-  (переключатель футера), `/dump-prompt [path]` (дамп промпта).
-- **`/dump-prompt`**: по умолчанию пишет в `/tmp/pi-system-prompt.txt`;
-  путь относительно cwd, если передан. Сводка (байты, секции, число
-  инструментов/скиллов) приходит в уведомление. Промпт собирается Pi
-  в рантайме из многих источников — в JSONL сессии он лежит в поле
-  `message.sections` первой системной записи.
-- **Футер**: строка 1 — `user@host:path ⎇ branch` + имя сессии справа, путь
-  сжимается под ширину окна с приоритетом текущей папки; строка 2 — метрики
-  (`↑in ↓out RcacheRead CH% t/s ctx%:used/window`, стоимость `$` скрыта при
-  нуле); строка 3 — статусы расширений (headroom/ponytail/noleaks), если есть.
-  Палитра: `#99FFAA` user/branch, `#949494` разделитель, `#99AAFF` путь.
-- **Компактация контекста**: `/compact` освобождает контекст без потери
-  сессии; `/new` — полностью чистый старт; `/clear` чистит только экран TUI.
+- **Symlinks, not copies**: `pi/install.sh` creates symlinks from `pi/extensions/` in `~/.pi/agent/extensions/`. Pi picks up repo changes after `git pull` (on another machine) and `/reload` (in Pi). Do not edit files through `~/.pi/agent/extensions/`. Edit the source in the repo.
+- **Command activation**: the extensions are global, but new commands appear only after a Pi restart or `/reload`. Menu commands: `/status-bar` (footer toggle), `/dump-prompt [path]` (prompt dump).
+- **`/dump-prompt`**: writes to `/tmp/pi-system-prompt.txt` by default. A given path is relative to the cwd. The summary (bytes, sections, number of tools and skills) comes as a notification. Pi builds the prompt at runtime from many sources. In the session JSONL, it is in the `message.sections` field of the first system record.
+- **Footer**: line 1 is `user@host:path ⎇ branch` plus the session name on the right. The path shrinks to fit the window width, and the current folder has priority. Line 2 shows metrics (`↑in ↓out RcacheRead CH% t/s ctx%:used/window`). The `$` cost is hidden when it is zero. Line 3 shows extension statuses (headroom/ponytail/noleaks), if any. Palette: `#99FFAA` user/branch, `#949494` separator, `#99AAFF` path.
+- **Context compaction**: `/compact` frees context and keeps the session. `/new` starts fully clean. `/clear` clears only the TUI screen.
 
-## Фикс буфера обмена nopaste (WSL)
+### nopaste clipboard fix (WSL)
 
-Патч для WSL-вставки скриншотов (`#99FFAA`) лежит в [`patches/nopaste-wsl.patch`](patches/nopaste-wsl.patch),
-полное описание — в [`docs/plans/2026-11-27-nopaste-wsl-clipboard-bug.md`](docs/plans/2026-11-27-nopaste-wsl-clipboard-bug.md).
-`install.sh` его НЕ применяет (он живёт в отдельном репозитории `~/nothing`):
+The patch for pasting screenshots in WSL is [`patches/nopaste-wsl.patch`](patches/nopaste-wsl.patch). The full description is in [`docs/plans/2026-11-27-nopaste-wsl-clipboard-bug.md`](docs/plans/2026-11-27-nopaste-wsl-clipboard-bug.md). `pi/install.sh` does NOT apply it, because the code lives in a separate repo, `~/nothing`:
 
 ```bash
-cd ~/nothing && git apply <айди>-tools/patches/nopaste-wsl.patch
+cd ~/nothing && git apply <agent-tools>/patches/nopaste-wsl.patch
 ```
-

@@ -1,0 +1,23 @@
+model = "gpt-6.2-sol"
+model_reasoning_effort = "medium"
+
+[features]
+tui_extensions_statusline = true
+
+[tui]
+status_line_use_colors = true
+status_line = [
+    "model-with-reasoning", "current-dir", "thread-name", "project-name",
+    "git-branch", "branch-changes", "five-hour-limit", "weekly-limit",
+    "context-used", "context-window-size",
+]
+status_line_provider = { server = "compact-footer", tool = "statusline" }
+
+[tui.keymap.composer]
+submit = "ctrl-enter"
+queue = "ctrl-space"
+
+[mcp_servers.compact-footer]
+command = "python3"
+args = ["@FOOTER@"]
+env = { CODEX_HOME = "@CODEX_HOME@" }

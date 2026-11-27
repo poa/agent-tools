@@ -70,7 +70,7 @@ link() {
 }
 
 mkdir -p ~/.claude
-link global/CLAUDE.md ~/.claude/CLAUDE.md || rc=1
+link global/user-CLAUDE.md ~/.claude/CLAUDE.md || rc=1
 link keybindings.json ~/.claude/keybindings.json || rc=1
 
 # agents_link on|off: ~/.claude/agents as a link to agents/. An empty folder there is replaced, one with files is not.
@@ -141,8 +141,9 @@ done
 # argument (the squash flag) as an option. Git runs hooks from the top of the work tree.
 # Git Bash on a clone in WSL leaves it to WSL's install.sh: a file written from Windows there isn't
 # executable, and git skips such a hook.
-hook=$repo/.git/hooks/post-merge
-hook_text=$'#!/bin/sh\n# Written by install.sh\nexec ./install.sh'
+# The repo is one folder of agent-tools: the hook lives in the top repo's git dir and runs claude/install.sh.
+hook=$(git -C "$repo" rev-parse --absolute-git-dir)/hooks/post-merge
+hook_text=$'#!/bin/sh\n# Written by claude/install.sh\nexec ./claude/install.sh'
 if [[ $windows = 1 && ( $repo == //wsl.localhost/* || $repo == //wsl\$/* ) ]]; then
   :
 elif [[ -L $hook || ! -f $hook || $(cat "$hook") != "$hook_text" ]]; then

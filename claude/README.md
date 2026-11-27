@@ -1,14 +1,14 @@
-# dot-claude
+# Claude Code
 
 Personal Claude Code configuration, kept in git and shared between workstations. Not tied to any project.
 
-The repo can live anywhere. `install.sh` writes its location to `CLAUDE_SETUP_DIR` in `~/.zshrc` and `~/.bashrc`, and everything else is built from that variable; see "Moving the repo".
+This folder is `claude/` in the agent-tools repo, which can live anywhere. `install.sh` writes the folder location to `CLAUDE_SETUP_DIR` in `~/.zshrc` and `~/.bashrc`, and everything else is built from that variable; see "Moving the repo".
 
 ## Contents
 
 | Path | How Claude Code uses it |
 |---|---|
-| [`global/CLAUDE.md`](global/CLAUDE.md) | Linked as `~/.claude/CLAUDE.md`: instructions for every project |
+| [`global/user-CLAUDE.md`](global/user-CLAUDE.md) | Linked as `~/.claude/CLAUDE.md`: instructions for every project |
 | `keybindings.json` | Linked as `~/.claude/keybindings.json` |
 | `agents/` | Subagents; linked as `~/.claude/agents` with `install.sh --agents` (see "Install options") |
 | `statusline-command.sh` | Status line script, run in place (`statusLine` in `settings.json`, through `$CLAUDE_SETUP_DIR`) |
@@ -174,8 +174,8 @@ The model split (Opus plans, Sonnet implements) isn't an option, because Claude 
 ## New machine
 
 1. Install `git`, `jq` and a Nerd Font (for the status line icons).
-2. Clone the repo anywhere, for example to `~/git/pers/dot-claude`.
-3. Run `install.sh` from the clone, with the options you want (see "Install options"). If it reports `DRIFT`, the machine already has a different `~/.claude/CLAUDE.md` or `keybindings.json`: merge it into the repo, delete the original and run the script again.
+2. Clone the agent-tools repo anywhere, for example to `~/git/agent-tools`.
+3. Run `claude/install.sh` from the clone, with the options you want (see "Install options"). If it reports `DRIFT`, the machine already has a different `~/.claude/CLAUDE.md` or `keybindings.json`: merge it into the repo, delete the original and run the script again.
 4. Add the `env` variables listed in "Current split" to `~/.claude/settings.json` (see "Env block sample"), copying the values from another machine and adjusting the proxy. If you want Remote Control, run `install.sh --remote-control` instead of adding `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`. Don't add `CLAUDE_CODE_PLUGIN_DIRS` or `statusLine` there.
 5. On Windows, add the Windows Terminal mapping from "Keys".
 6. Open a new terminal (or run `exec zsh` or `exec bash`) and start `claude`. Check with `whence -v claude` (zsh) or `type claude` (bash): it must show a shell function.
@@ -252,7 +252,7 @@ For a long session you want to keep, don't prune it: resume it and run `/compact
 
 ## Day to day
 
-- Edits to linked or in-place files (`/memory` → user memory, keybindings, agents, the mod, the status line script) land in the repo: commit and push. The repo is public, [`global/CLAUDE.md`](global/CLAUDE.md) included: check `git diff` for private details before you commit. Auto memory stays in `~/.claude/projects/`, outside the repo.
+- Edits to linked or in-place files (`/memory` → user memory, keybindings, agents, the mod, the status line script) land in the repo: commit and push. The repo is public, [`global/user-CLAUDE.md`](global/user-CLAUDE.md) included: check `git diff` for private details before you commit. Auto memory stays in `~/.claude/projects/`, outside the repo.
 - `git pull` on another machine re-runs `install.sh` through the hook. Restart Claude Code to pick up settings changes; mod edits hot-reload.
 - `DRIFT` from `install.sh`: something replaced a link with a regular file. Diff the two, merge into the repo, delete the file and re-run.
 - Mod checks: `claude plugin validate mods/usage-footer` and `claude plugin test mods/usage-footer`.
