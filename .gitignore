@@ -1,0 +1,11 @@
+# Local notes, not repo docs
+INBOX.md
+# Local workflow state
+.workflow/
+# Machine-local permissions and private project memory
+.claude/settings.local.json
+CLAUDE.local.md
+node_modules/
+__pycache__/
+# Type definitions Claude Code generates when it loads a mod
+claude/mods/*/.claude-plugin/types/

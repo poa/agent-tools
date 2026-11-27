@@ -1,0 +1,68 @@
+diff --git a/packages/nopaste/extensions/nopaste/clipboard.ts b/packages/nopaste/extensions/nopaste/clipboard.ts
+index ee6c6fa..5678c2a 100644
+--- a/packages/nopaste/extensions/nopaste/clipboard.ts
++++ b/packages/nopaste/extensions/nopaste/clipboard.ts
+@@ -1,7 +1,10 @@
+ import { execFile } from "node:child_process";
+ import { promisify } from "node:util";
+-import { existsSync, readdirSync } from "node:fs";
++import { existsSync, readdirSync, readFileSync, unlinkSync } from "node:fs";
+ import { readFile, stat } from "node:fs/promises";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { randomUUID } from "node:crypto";
+ import { fileURLToPath } from "node:url";
+ 
+ const run = promisify(execFile);
+@@ -55,6 +58,44 @@ function waylandEnvironment(): NodeJS.ProcessEnv | undefined {
+   return socket ? { ...process.env, XDG_RUNTIME_DIR: runtime, WAYLAND_DISPLAY: socket } : undefined;
+ }
+ 
++function isWSL(): boolean {
++  if (process.env.WSL_DISTRO_NAME || process.env.WSLENV) return true;
++  try {
++    return /microsoft|wsl/i.test(readFileSync("/proc/version", "utf8"));
++  } catch {
++    return false;
++  }
++}
++
++// shortcut: covered on WSL only, matching pi core. Windows screenshots
++// (Win+Shift+S) live in the Windows clipboard; Wayland mirrors them as
++// image/bmp, which is not in our whitelist. PowerShell reads them directly.
++async function wslPowerShellImage(): Promise<Image | undefined> {
++  if (!isWSL()) return undefined;
++  const tmpFile = join(tmpdir(), `nopaste-wsl-clip-${randomUUID()}.png`);
++  try {
++    const winPath = (await command("wslpath", ["-w", tmpFile]))?.toString().trim();
++    if (!winPath) return undefined;
++    const quoted = winPath.replaceAll("'", "''");
++    const ps = [
++      "Add-Type -AssemblyName System.Windows.Forms",
++      "Add-Type -AssemblyName System.Drawing",
++      `$path = '${quoted}'`,
++      "$img = [System.Windows.Forms.Clipboard]::GetImage()",
++      "if ($img) { $img.Save($path, [System.Drawing.Imaging.ImageFormat]::Png); Write-Output 'ok' } else { Write-Output 'empty' }",
++    ].join("; ");
++    const result = await command("powershell.exe", ["-NoProfile", "-Command", ps], { timeout: 5000 });
++    if (result?.toString().trim() !== "ok") return undefined;
++    const bytes = readFileSync(tmpFile);
++    if (!bytes.length) return undefined;
++    return checkedImage(bytes);
++  } catch {
++    return undefined;
++  } finally {
++    try { unlinkSync(tmpFile); } catch { /* ignore */ }
++  }
++}
++
+ function baseMime(type: string): string { return type.split(";", 1)[0]?.trim().toLowerCase() ?? ""; }
+ 
+ export async function readClipboardImage(): Promise<Image | undefined> {
+@@ -88,4 +129,6 @@ export async function readClipboardImage(): Promise<Image | undefined> {
+       }
+     }
+   }
++  // WSL fallback: read the Windows clipboard directly (screenshots are there).
++  return wslPowerShellImage();
+ }
