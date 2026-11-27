@@ -1,0 +1,86 @@
+# Customization
+
+## Windows Terminal palette
+
+Use named ANSI colors where supported. If a Codex UI component requires hex values, use the corresponding entry from the `_POA v3` scheme below. The ANSI entries run from slot 0 (`black`) to slot 15 (`brightWhite`).
+
+```json
+{
+  "name": "_POA v3",
+  "black": "#0F0F0C",
+  "red": "#E66077",
+  "green": "#67C754",
+  "yellow": "#E5B510",
+  "blue": "#5769CE",
+  "purple": "#C05BC6",
+  "cyan": "#60D0E6",
+  "white": "#C6C7BE",
+  "brightBlack": "#777777",
+  "brightRed": "#FF9999",
+  "brightGreen": "#99FFAA",
+  "brightYellow": "#FFF618",
+  "brightBlue": "#99AAFF",
+  "brightPurple": "#EE99FF",
+  "brightCyan": "#99FFEE",
+  "brightWhite": "#FFFFE7",
+  "background": "#2E2B22",
+  "foreground": "#CCC9BC",
+  "cursorColor": "#F24A4A",
+  "selectionBackground": "#FFFFFF"
+}
+```
+
+## Footer info
+
+Source: screenshot of the shell prompt line, background `#2E2B22` (palette `background`).
+
+**First row: Project details**
+
+```plain
+user@host:~/path/to/the/project ⎇ <branch>                                <Project name>
+```
+Path should be compacted if not enough room for full path. Sample: `~/p/t/t/project` or `~/../project`
+
+| Element | Text | Color | Palette name |
+|---|---|---|---|
+| User and host | `user@host` | `#99FFAA` | brightGreen |
+| Separator | `:` | `#949494` | none (xterm-256 color 246) |
+| Path | `/h/u/g/project` | `#99AAFF` | brightBlue |
+| Repo icon | Nerd Font glyph | `#99FFAA` | brightGreen |
+| Branch icon | Nerd Font branch glyph | `#99FFAA` | brightGreen |
+| Branch name | `master` | `#99FFAA` | brightGreen |
+| Branch status marker (if possible) | ✓/✗ | `#99FFAA`/`#FF9999` | brightGreen/brightRed |
+
+**Second row: metrics and model info**
+```
+↑11M ↓136k R31M CH73.2% 30t/s $0.03 26.6%:70k/262k                          <model> • <effort>
+```
+
+| Metric | Display | Description | Color rule |
+|---|---|---|---|
+| Cumulative input tokens | `↑11M` | Total input tokens across all messages in the session, via `usage.input` | `text` (always) |
+| Cumulative output tokens | `↓136k` | Total output tokens across all messages, via `usage.output` | `text` (always) |
+| Cache read tokens | `R31M` | Cumulative cache-read tokens, via `usage.cacheRead` | `text` (always) |
+| Cache hit rate | `CH73.2%` | `(cacheRead + cacheWrite) / (input + cacheRead + cacheWrite) × 100` | ≥ 80% `success`; 50–79% `warning`; < 50% `error` |
+| Tokens per second | `30t/s` | Smoothed rate (exponential smoothing 0.5) from `message_end` timestamps of the last assistant message | `text` while active; `dim` when idling (> 10s since last message) |
+| Session cost | `$0.03` | Sum of `usage.cost.total` across messages | `warning`; hidden when zero or rounds to `$0.00` |
+| Context usage | `26.6%:70k/262k` | Live context from `getContextUsage()`: `percent%:tokens/window` | < 50% `success`; 50–79% `warning`; ≥ 80% `error` |
+| Context unknown | `?/262k` | Shown instead of context usage right after compaction, until the next LLM response | `dim` |
+| Usage window 5h | `5h x%` | Share of the subscription quota used in the rolling 5-hour window, e.g. `5h 43%`. Shown only when the provider/subscription exposes it | same as context pct: < 50% `success`; 50–79% `warning`; ≥ 80% `error` |
+| Usage window 7d | `7d x%` | Share of the subscription quota used in the rolling 7-day window, e.g. `7d 12%`. Shown only when the provider/subscription exposes it | same as context pct: < 50% `success`; 50–79% `warning`; ≥ 80% `error` |
+| Model | `<model>` | Model ID, e.g. `DeepSeek-V4-Flash` | `text` |
+| Thinking level | `• high` | Shown only when the model supports reasoning and thinking is not `off` | `dim` |
+
+Token counting (`formatTokens`): `< 1k` raw number; `< 10k` one decimal + `k`; `< 1M` rounded + `k`; `< 10M` one decimal + `M`; else rounded + `M`.
+
+**Legend for color tokens used above**
+
+`success`, `warning`, and `error` are pi semantic theme tokens. Pi's dark theme resolves them as follows:
+
+| Token | Resolves to | _POA v3 slot | Hex value |
+|---|---|---|---|
+| `success` | `green` | slot 2 | `#67C754` |
+| `warning` | `yellow` | slot 3 | `#E5B510` |
+| `error` | `red` | slot 1 | `#E66077` |
+
+If another code agent (OpenCode, Codex, etc.) does not define `success`/`warning`/`error` tokens, use the corresponding hex values or ANSI slots above directly.

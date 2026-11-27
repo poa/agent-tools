@@ -37,32 +37,3 @@ This root `AGENTS.md` is the only rules file. Do not add `AGENTS.md` or `CLAUDE.
 
 ## codex
 
-### Windows Terminal palette
-
-Use named ANSI colors where supported. If a Codex UI component requires hex values, use the corresponding entry from the `_POA v3` scheme below. The ANSI entries run from slot 0 (`black`) to slot 15 (`brightWhite`).
-
-```json
-{
-  "name": "_POA v3",
-  "black": "#0F0F0C",
-  "red": "#E66077",
-  "green": "#67C754",
-  "yellow": "#E5B510",
-  "blue": "#5769CE",
-  "purple": "#C05BC6",
-  "cyan": "#60D0E6",
-  "white": "#C6C7BE",
-  "brightBlack": "#777777",
-  "brightRed": "#FF9999",
-  "brightGreen": "#99FFAA",
-  "brightYellow": "#FFF618",
-  "brightBlue": "#99AAFF",
-  "brightPurple": "#EE99FF",
-  "brightCyan": "#99FFEE",
-  "brightWhite": "#FFFFE7",
-  "background": "#2E2B22",
-  "foreground": "#CCC9BC",
-  "cursorColor": "#F24A4A",
-  "selectionBackground": "#FFFFFF"
-}
-```
