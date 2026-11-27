@@ -30,6 +30,32 @@ Use named ANSI colors where supported. If a Codex UI component requires hex valu
 }
 ```
 
+```json
+{
+  "name": "_POA v4 fix contrast",
+  "black": "#0F0F0C",
+  "red": "#E66077",
+  "green": "#32941A",
+  "yellow": "#F0C028",
+  "blue": "#5769CE",
+  "purple": "#D16BD7",
+  "cyan": "#60D0E6",
+  "white": "#C6C7BE",
+  "brightBlack": "#777777",
+  "brightRed": "#FF9999",
+  "brightGreen": "#99FFAA",
+  "brightYellow": "#FFF618",
+  "brightBlue": "#99AAFF",
+  "brightPurple": "#F2B2FE",
+  "brightCyan": "#99FFEE",
+  "brightWhite": "#FFFFE7",
+  "background": "#2E2B22",
+  "foreground": "#CCC9BC",
+  "cursorColor": "#F24A4A",
+  "selectionBackground": "#4A4636"
+}
+```
+
 ## Footer info
 
 Source: screenshot of the shell prompt line, background `#2E2B22` (palette `background`).
@@ -39,10 +65,11 @@ Source: screenshot of the shell prompt line, background `#2E2B22` (palette `back
 ```plain
 user@host:~/path/to/the/project ⎇ <branch>                                <Project name>
 ```
+
 Path should be compacted if not enough room for full path. Sample: `~/p/t/t/project` or `~/../project`
 
 | Element | Text | Color | Palette name |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | User and host | `user@host` | `#99FFAA` | brightGreen |
 | Separator | `:` | `#949494` | none (xterm-256 color 246) |
 | Path | `/h/u/g/project` | `#99AAFF` | brightBlue |
@@ -52,12 +79,13 @@ Path should be compacted if not enough room for full path. Sample: `~/p/t/t/proj
 | Branch status marker (if possible) | ✓/✗ | `#99FFAA`/`#FF9999` | brightGreen/brightRed |
 
 **Second row: metrics and model info**
+
 ```
 ↑11M ↓136k R31M CH73.2% 30t/s $0.03 26.6%:70k/262k                          <model> • <effort>
 ```
 
 | Metric | Display | Description | Color rule |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Cumulative input tokens | `↑11M` | Total input tokens across all messages in the session, via `usage.input` | `text` (always) |
 | Cumulative output tokens | `↓136k` | Total output tokens across all messages, via `usage.output` | `text` (always) |
 | Cache read tokens | `R31M` | Cumulative cache-read tokens, via `usage.cacheRead` | `text` (always) |
@@ -75,12 +103,12 @@ Token counting (`formatTokens`): `< 1k` raw number; `< 10k` one decimal + `k`; `
 
 **Legend for color tokens used above**
 
-`success`, `warning`, and `error` are pi semantic theme tokens. Pi's dark theme resolves them as follows:
+`success`, `warning`, and `error` are pi semantic theme tokens. Pi's dark theme resolves them to ANSI colors as follows:
 
-| Token | Resolves to | _POA v3 slot | Hex value |
-|---|---|---|---|
-| `success` | `green` | slot 2 | `#67C754` |
-| `warning` | `yellow` | slot 3 | `#E5B510` |
-| `error` | `red` | slot 1 | `#E66077` |
+| Token | Resolved to | ANSI Color No | Palette name |
+| --- | --- | --- | --- |
+| `success` | `green` | 2 | `green` (`#32941A` in _POA v4) |
+| `warning` | `yellow` | 3 | `yellow` (`#F0C028` in _POA v4) |
+| `error` | `red` | 1 | `red` (`#E66077` in _POA v4) |
 
-If another code agent (OpenCode, Codex, etc.) does not define `success`/`warning`/`error` tokens, use the corresponding hex values or ANSI slots above directly.
+If another code agent (OpenCode, Codex, etc.) does not define `success`/`warning`/`error` tokens, use the corresponding ANSI color numbers or hex values above directly.

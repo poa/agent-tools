@@ -5,13 +5,21 @@
 # What it does:
 #   - Symlinks pi/extensions/*.ts into ~/.pi/agent/extensions/
 #   - Installs pi/keybindings.json; renames any existing file to .backup first
+#   - Writes settings.json: the machine's file, then pi/settings.json, then the private
+#     pi/settings.json on top; packages lists are joined. Keeps the old file as settings.json.bak.
+#   - Links models.json and mcp.json from the private repo, if it has them
 #
-# It does NOT touch settings.json or mindsets.json (per-machine / nothing-bootstrap).
+# Private repo: $AGENT_TOOLS_PRIVATE, or ../agent-tools-priv beside this repo. Without it, only the
+# public part is installed. settings.json is a regular file, not a link: Pi writes to it, and the
+# nothing bootstrap copies over it with cp (re-run this script after the bootstrap).
+# It does NOT touch mindsets.json (nothing-bootstrap).
 # It does NOT apply the nopaste clipboard patch (separate repo; see patches/).
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 AGENT_DIR="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
+PRIVATE_DIR="${AGENT_TOOLS_PRIVATE:-$REPO_DIR/../agent-tools-priv}"
+if [[ -d $PRIVATE_DIR ]]; then PRIVATE_DIR="$(cd "$PRIVATE_DIR" && pwd)"; else PRIVATE_DIR=""; fi
 EXT_DIR="$AGENT_DIR/extensions"
 
 mkdir -p "$EXT_DIR"
@@ -30,6 +38,26 @@ if [[ -f "$AGENT_DIR/keybindings.json" && ! -L "$AGENT_DIR/keybindings.json" ]];
 fi
 ln -sf "$REPO_DIR/pi/keybindings.json" "$AGENT_DIR/keybindings.json"
 echo "linked: $AGENT_DIR/keybindings.json"
+
+# 3. settings.json: machine file < public < private. Later layers win; packages are joined in order.
+bash "$REPO_DIR/lib/merge-json.sh" "$AGENT_DIR/settings.json" packages \
+  "$REPO_DIR/pi/settings.json" ${PRIVATE_DIR:+"$PRIVATE_DIR/pi/settings.json"}
+
+# 4. Private files Pi only reads: link them. A different existing file is kept as .backup.
+for name in models.json mcp.json; do
+  src="$PRIVATE_DIR/pi/$name" dst="$AGENT_DIR/$name"
+  [[ -n $PRIVATE_DIR && -f $src ]] || continue
+  [[ $(readlink "$dst" 2>/dev/null) = "$src" ]] && continue
+  if [[ -e $dst && ! -L $dst ]]; then
+    if cmp -s "$src" "$dst"; then rm "$dst"
+    elif [[ -e $dst.backup ]]; then echo "DRIFT: $dst differs and $dst.backup exists; merge them into $src, remove both and re-run" >&2; exit 1
+    else mv "$dst" "$dst.backup"; echo "backed up: $dst -> $name.backup"
+    fi
+  fi
+  ln -sfn "$src" "$dst"
+  echo "linked: $dst -> $src"
+done
+[[ -n $PRIVATE_DIR ]] || echo "No private repo (AGENT_TOOLS_PRIVATE or ../agent-tools-priv): installed the public settings only"
 
 cat <<'EOF'
 

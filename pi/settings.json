@@ -1,0 +1,15 @@
+{
+  "defaultThinkingLevel": "high",
+  "theme": "system",
+  "packages": [
+    "npm:@heyhuynhgiabuu/pi-pretty",
+    "npm:@raquezha/noleaks",
+    "npm:@raquezha/notrace",
+    "npm:@raquezha/nodesign",
+    "npm:@raquezha/noheadroom"
+  ],
+  "noleaks": true,
+  "hideThinkingBlock": true,
+  "collapseChangelog": true,
+  "cacheWarming": "idle"
+}

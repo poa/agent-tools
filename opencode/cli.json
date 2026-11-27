@@ -1,0 +1,34 @@
+{
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "theme": {
+    "name": "kanagawa"
+  },
+  "keybinds": {
+    "input.submit": "ctrl+return",
+    "input.newline": "return,shift+return,alt+return,ctrl+j"
+  },
+  "plugins": [
+//    "@leohenon/opencode-vim-plugin@beta",
+     "opencode-v2-token-usage"
+  ],
+  "diffs": {
+    "wrap": "word"
+  },
+  "session": {
+    "sidebar": "auto",
+    "scrollbar": false,
+    "thinking": "hide",
+    "permissions": "prompt"
+  },
+  "animations": true,
+  "attention": {
+    "notifications": true
+  },
+  "debug": {
+    "devtools": false
+  },
+  "tabs": {
+    "indicators": "status"
+  }
+}
+

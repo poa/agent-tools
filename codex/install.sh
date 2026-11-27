@@ -36,6 +36,7 @@ toml_string() {
     printf '"%s"' "$value"
 }
 
+private_profile="${AGENT_TOOLS_PRIVATE:-$(dirname "$repo")/../agent-tools-priv}/codex/profile.toml"
 footer_value=$(toml_string "$footer")
 home_value=$(toml_string "$codex_home")
 staged=$(mktemp "$codex_home/.poa.config.toml.XXXXXX")
@@ -49,6 +50,26 @@ trap 'rm -f -- "$staged"' EXIT
             *) printf '%s\n' "$line" ;;
         esac
     done < "$repo/profile.toml"
+    # Private layer ($AGENT_TOOLS_PRIVATE, or ../agent-tools-priv): its codex/profile.toml is appended as is.
+    # It may only add tables the public profile doesn't define: a top-level key would land in the last
+    # public table. The check below rejects both.
+    if [[ -f $private_profile ]]; then
+        printf '\n# From the private repo\n'
+        cat -- "$private_profile"
+    fi
 } > "$staged"
+if [[ -f $private_profile ]] && command -v python3 >/dev/null; then
+    python3 -c '
+import sys, tomllib
+try:
+    tomllib.load(open(sys.argv[1], "rb"))
+    top = [k for k, v in tomllib.load(open(sys.argv[2], "rb")).items() if not isinstance(v, dict)]
+except tomllib.TOMLDecodeError as e:
+    sys.exit(str(e))
+sys.exit("top-level keys: " + ", ".join(top) if top else 0)' "$staged" "$private_profile" || {
+        printf 'The private %s clashes with profile.toml, has top-level keys or is not valid TOML; profile not installed.\n' "$private_profile" >&2
+        exit 1
+    }
+fi
 mv -fT -- "$staged" "$target"
 printf 'Installed %s. Launch with codex -p poa.\n' "$target"

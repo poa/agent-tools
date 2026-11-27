@@ -12,5 +12,35 @@
     "command": "bash \"$CLAUDE_SETUP_DIR/statusline-command.sh\""
   },
   "theme": "dark",
-  "editorMode": "normal"
+  "editorMode": "normal",
+  "enabledPlugins": {
+    "ponytail@ponytail": true,
+    "supermatt@supermatt": true
+  },
+  "extraKnownMarketplaces": {
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
+    "greenpt": {
+      "source": {
+        "source": "github",
+        "repo": "Green-PT/honey-for-devs"
+      }
+    },
+    "addy-agent-skills": {
+      "source": {
+        "source": "github",
+        "repo": "addyosmani/agent-skills"
+      }
+    },
+    "supermatt": {
+      "source": {
+        "source": "github",
+        "repo": "svyatov/supermatt"
+      }
+    }
+  }
 }

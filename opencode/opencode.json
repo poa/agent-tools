@@ -1,0 +1,30 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permission": {
+    "bash": {
+      "*": "ask",
+      "echo *": "allow",
+      "ls *": "allow"
+    },
+    "read": {
+      "*": "allow"
+    },
+    "edit": "ask",
+    "glob": "allow",
+    "grep": "allow",
+    "list": "allow",
+    "task": "ask",
+    "external_directory": "ask",
+    "skill": {
+      "ponytail": "allow",
+      "*": "ask"
+    }
+  },
+  "compaction": {
+    "auto": false
+  },
+  "plugins": [
+    "@dietrichgebert/ponytail",
+    "opencode-v2-token-usage"
+  ]
+}

@@ -58,7 +58,7 @@
 - On Windows (including Git Bash), run Python as `python.exe`; `python3` isn't on PATH there, so its absence doesn't mean Python is missing.
 - On Linux (including WSL), use `python3`.
 
-# STE-inspired communication
+## STE-inspired communication
 
 Apply these rules automatically throughout this session. They guide wording, not implementation scope.
 

@@ -118,6 +118,14 @@ remote_control() {
 }
 if [[ $remote != keep ]]; then remote_control "$remote" || rc=1; fi
 
+# Private layer: $AGENT_TOOLS_PRIVATE, or ../agent-tools-priv beside the agent-tools repo. Its claude/settings.json
+# is merged into ~/.claude/settings.json (it wins there). The repo settings.json, passed with --settings, still
+# wins over both, so private keys must not repeat its keys.
+private=${AGENT_TOOLS_PRIVATE:-$(dirname "$repo")/../agent-tools-priv}
+if [[ -f $private/claude/settings.json ]]; then
+  bash "$(dirname "$repo")/lib/merge-json.sh" ~/.claude/settings.json - "$private/claude/settings.json" || rc=1
+fi
+
 # Shell setup: export CLAUDE_SETUP_DIR (this repo) and source shell/claude.sh, at the end of each existing rc file.
 # Older or moved copies of these lines are replaced.
 block=$(printf '# Claude Code setup\nexport CLAUDE_SETUP_DIR=%q\n[ -f "$CLAUDE_SETUP_DIR/shell/claude.sh" ] && . "$CLAUDE_SETUP_DIR/shell/claude.sh"' "$repo")
