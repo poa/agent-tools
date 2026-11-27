@@ -25,7 +25,8 @@ Run `bash codex/install-extras.sh` to register the GreenPT, Supermatt, Agent Ski
 | [statusline/compact_footer.py](statusline/compact_footer.py) | MCP statusline provider, run from this checkout |
 | [install.sh](install.sh) | Generates the profile with paths for this machine |
 | [install-extras.sh](install-extras.sh) | Registers the shared marketplaces and installs the selected plugins |
-| [AGENTS.md](../AGENTS.md#codex) | Windows Terminal palette used by the footer |
+| [customization.md](../customization.md#windows-terminal-palette) | Windows Terminal palette used by the footer |
+| [rules/global.md](../rules/global.md) | User rules, linked as `$CODEX_HOME/AGENTS.md` by `bash rules/install.sh` |
 
 Keep credentials, project trust, hook approvals, plugin installations and session history in the machine's Codex home. This repo contains only the portable settings and footer source.
 

@@ -1,12 +1,13 @@
 # AGENTS.md
 
-Instructions for AI agents working in this repository. The repo holds personal settings for several coding agents, one folder per tool: [`claude/`](claude/README.md) (Claude Code), [`codex/`](codex/README.md) (Codex CLI), `pi/` (Pi). [`README.md`](README.md) is the index.
+Instructions for AI agents working in this repository. The repo holds personal settings for several coding agents, one folder per tool: [`claude/`](claude/README.md) (Claude Code), [`codex/`](codex/README.md) (Codex CLI), `pi/` (Pi). The user rules shared by all agents are in `rules/`. [`README.md`](README.md) is the index.
 
 ## Repo-wide rules
 
+- [`rules/global.md`](rules/global.md) is the user-level instruction file for every agent: `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.config/opencode/AGENTS.md` and `~/.pi/agent/AGENTS.md` link to it. Keep it agent-neutral. Change it only when asked.
 - The repo is public. Before every commit, check what will be committed (staged and new files, the commit message, the author email) for sensitive data: credentials or tokens, email addresses other than the GitHub noreply one, user, machine, host or work project names, absolute home paths, proxy addresses, internal IPs or URLs. If you find any, stop and ask instead of committing.
-- Write all documentation in English. Exception: rule sets intentionally written in another language, such as the STE100-ru section in [`claude/global/user-CLAUDE.md`](claude/global/user-CLAUDE.md).
-- Each tool keeps its own installer in its folder. When you add, move or rename a file that an installer links, update that installer and the tool's README, then run the installer.
+- Write all documentation in English. Exception: rule sets intentionally written in another language, such as the STE100-ru section in [`rules/global.md`](rules/global.md).
+- Each tool keeps its own installer in its folder. `rules/install.sh` links the shared rules for Codex, OpenCode and Pi; `claude/install.sh` links them for Claude Code. `skills/install.sh` links each skill in `skills/` for every agent. The root `install.sh` runs them by agent name (`claude`, `codex`, `opencode`, `pi`, `all`): when you add an agent or an installer, add it there and to the table in `README.md`. When you add, move or rename a file that an installer links, update that installer and the tool's README, then run the installer.
 - `INBOX.md` and `.workflow/` are local notes and are ignored by git. Never force-add them.
 
 ## Project documentation
@@ -16,13 +17,12 @@ Skip `archive/` folders unless the task requires history.
 
 ## Rules scope
 
-This root `AGENTS.md` is the only rules file. Do not add `AGENTS.md` or `CLAUDE.md` in subdirectories: OpenCode auto-loads them as rules when that area is explored. For the same reason, the user-level Claude Code instructions live in `claude/global/user-CLAUDE.md`, not in a file named `CLAUDE.md`.
+This root `AGENTS.md` is the only rules file. Do not add `AGENTS.md` or `CLAUDE.md` in subdirectories: OpenCode auto-loads them as rules when that area is explored. For the same reason, the shared user rules live in `rules/global.md`, not in a file named `AGENTS.md` or `CLAUDE.md`.
 
 ## claude
 
 [`claude/README.md`](claude/README.md) describes how `claude/` is wired into `~/.claude`.
 
-- [`claude/global/user-CLAUDE.md`](claude/global/user-CLAUDE.md) is the user-level instruction file for every project (`~/.claude/CLAUDE.md` links to it). Change it only when asked.
 - Never hardcode the repo path. Use `$CLAUDE_SETUP_DIR` (the `claude/` folder), which the rc lines written by `claude/install.sh` export; in `claude/settings.json` only inside commands, which run in a shell.
 - New mods go in their own folder under `claude/mods/`; the `claude` function loads all of them.
 - `claude/settings.json` holds settings shared by every machine (privacy flags, `theme`, `editorMode`, the status line command). The proxy, `SHELL`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` and keys Claude Code writes itself stay in `~/.claude/settings.json`, outside git. See "Settings" in [`claude/README.md`](claude/README.md#settings).
@@ -34,6 +34,3 @@ This root `AGENTS.md` is the only rules file. Do not add `AGENTS.md` or `CLAUDE.
 - The `claude/bin/` scripts print plain tables (one row per item, no headings or grouping) so `cut`, `awk` and `sort` work on them. Only `fit` in `claude/lib/sessions.sh` handles narrow terminals, by cutting lines that are too long.
 - Markdown in `claude/`: one line per paragraph or list item (no hard wrapping).
 - Markdown in `claude/`: write references to other `.md` files in the repo as relative links, with a `#heading` anchor when they point to a section (`` [`README.md`](claude/README.md#settings) ``), so they work on the rendered page. Files outside the repo, such as `~/.claude/CLAUDE.md`, stay as code.
-
-## codex
-

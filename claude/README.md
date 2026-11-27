@@ -8,7 +8,7 @@ This folder is `claude/` in the agent-tools repo, which can live anywhere. `inst
 
 | Path | How Claude Code uses it |
 |---|---|
-| [`global/user-CLAUDE.md`](global/user-CLAUDE.md) | Linked as `~/.claude/CLAUDE.md`: instructions for every project |
+| [`../rules/global.md`](../rules/global.md) | Linked as `~/.claude/CLAUDE.md`: user rules shared by every agent (Claude Code reads user rules only from `CLAUDE.md`) |
 | `keybindings.json` | Linked as `~/.claude/keybindings.json` |
 | `agents/` | Subagents; linked as `~/.claude/agents` with `install.sh --agents` (see "Install options") |
 | `statusline-command.sh` | Status line script, run in place (`statusLine` in `settings.json`, through `$CLAUDE_SETUP_DIR`) |
@@ -252,7 +252,7 @@ For a long session you want to keep, don't prune it: resume it and run `/compact
 
 ## Day to day
 
-- Edits to linked or in-place files (`/memory` → user memory, keybindings, agents, the mod, the status line script) land in the repo: commit and push. The repo is public, [`global/user-CLAUDE.md`](global/user-CLAUDE.md) included: check `git diff` for private details before you commit. Auto memory stays in `~/.claude/projects/`, outside the repo.
+- Edits to linked or in-place files (`/memory` → user memory, keybindings, agents, the mod, the status line script) land in the repo: commit and push. The repo is public, [`../rules/global.md`](../rules/global.md) included: check `git diff` for private details before you commit. Auto memory stays in `~/.claude/projects/`, outside the repo.
 - `git pull` on another machine re-runs `install.sh` through the hook. Restart Claude Code to pick up settings changes; mod edits hot-reload.
 - `DRIFT` from `install.sh`: something replaced a link with a regular file. Diff the two, merge into the repo, delete the file and re-run.
 - Mod checks: `claude plugin validate mods/usage-footer` and `claude plugin test mods/usage-footer`.

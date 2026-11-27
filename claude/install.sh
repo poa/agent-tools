@@ -58,9 +58,11 @@ for arg; do
   esac
 done
 
-# link <file in repo> <path>: replaces an identical copy, refuses to overwrite a different one
+# link <file in repo> <path>: replaces an identical copy, refuses to overwrite a different one.
+# The file may sit outside claude/ (../rules/global.md); readlink -f drops the ".." from the link.
 link() {
-  local src=$repo/$1 dst=$2
+  local src dst=$2
+  src=$(readlink -f "$repo/$1")
   if [[ -e $dst && ! -L $dst ]]; then
     if cmp -s "$src" "$dst"; then rm "$dst"
     else echo "DRIFT: $dst differs from $1; merge it into the repo and re-run" >&2; return 1
@@ -70,7 +72,8 @@ link() {
 }
 
 mkdir -p ~/.claude
-link global/user-CLAUDE.md ~/.claude/CLAUDE.md || rc=1
+# Claude Code reads user rules only from ~/.claude/CLAUDE.md, not AGENTS.md: link the shared file under that name
+link ../rules/global.md ~/.claude/CLAUDE.md || rc=1
 link keybindings.json ~/.claude/keybindings.json || rc=1
 
 # agents_link on|off: ~/.claude/agents as a link to agents/. An empty folder there is replaced, one with files is not.

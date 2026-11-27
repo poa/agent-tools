@@ -1,14 +1,19 @@
 # Agent Tools
 
-Personal settings for several coding agents, kept in one git repo and shared between workstations. Each tool has its own folder and installer.
+Personal settings for several coding agents, kept in one git repo and shared between workstations. Each tool has its own folder and installer. The root `install.sh` runs them: `./install.sh <agent>` sets up one agent, `./install.sh all` sets up every agent. Run `./install.sh --help` for details.
 
-| Tool | Folder | Install |
+| Agent | Folder | `./install.sh <agent>` runs |
 |---|---|---|
-| Claude Code | [`claude/`](claude/README.md) | `bash claude/install.sh` |
-| Codex CLI | [`codex/`](codex/README.md) | `bash codex/install.sh` |
-| Pi | [`pi/`](pi/) | `bash pi/install.sh` |
+| `claude` | [`claude/`](claude/README.md) | `claude/install.sh` with your options, for example `./install.sh claude --agents`. It also links the user rules as `~/.claude/CLAUDE.md`. |
+| `codex` | [`codex/`](codex/README.md) | `codex/install.sh`, then `rules/install.sh codex` |
+| `opencode` | none | `rules/install.sh opencode` |
+| `pi` | [`pi/`](pi/) | `pi/install.sh`, then `rules/install.sh pi` |
 
-Shared parts: [`skills/`](skills/) (agent skills), [`patches/`](patches/) (patches for other repos), [`docs/`](docs/README.md) (ideas, plans, decisions). Rules for agents are in [`AGENTS.md`](AGENTS.md).
+The user rules shared by all agents are in [`rules/global.md`](rules/global.md). `rules/install.sh` links them as the agent's `AGENTS.md` and skips an agent whose config folder does not exist. Every agent also gets the skills in [`skills/`](skills/): `skills/install.sh` links each skill folder into `~/.agents/skills`, which Codex, OpenCode and Pi all read, and into `~/.claude/skills` for Claude Code, which does not read `~/.agents/skills`. It leaves other skills there alone and deletes links to skills removed from the repo. Run `./install.sh all` again after you add or remove a skill.
+
+Codex plugins need a separate step with network access: `codex/install-extras.sh`.
+
+Shared parts: [`skills/`](skills/) (agent skills), [`patches/`](patches/) (patches for other repos), [`docs/`](docs/README.md) (ideas, plans, decisions). Palette and footer spec: [`customization.md`](customization.md). Rules for agents working in this repo are in [`AGENTS.md`](AGENTS.md).
 
 ## Pi
 
@@ -16,20 +21,20 @@ The portable Pi agent settings live in [`pi/`](pi/):
 
 | Artifact | Purpose |
 |---|---|
-| `pi/extensions/status-bar.ts` | Custom footer: colored line 1 (`user@host:path ⎇ branch`) with the palette from `footer-info.md`, the session name aligned right, token and tok/s metrics, context from `getContextUsage()`, extension statuses. |
+| `pi/extensions/status-bar.ts` | Custom footer: colored line 1 (`user@host:path ⎇ branch`) with the palette from `customization.md`, the session name aligned right, token and tok/s metrics, context from `getContextUsage()`, extension statuses. |
 | `pi/extensions/titlebar-spinner.ts` | Spinner in the terminal tab title while the agent works. |
 | `pi/extensions/dump-prompt.ts` | Command `/dump-prompt [path]`: writes the current effective system prompt to a file and prints a summary. Without `path`, it writes `/tmp/pi-system-prompt.txt`. |
 | `pi/keybindings.json` | Key bindings: `ctrl+-`/`alt+z` undo and others. |
 | `pi/install.sh` | Installer: symlinks the extensions and keybindings into `~/.pi/agent/`, backs up existing keybindings. Does not touch `settings.json`/`mindsets.json`. |
 
-The footer color palette is in [`footer-info.md`](footer-info.md).
+The footer color palette is in [`customization.md`](customization.md#footer-info).
 
 ### Install on another machine
 
 ```bash
 git clone <agent-tools remote>
 cd agent-tools
-bash pi/install.sh   # symlinks the extensions and keybindings
+./install.sh pi   # symlinks the extensions, keybindings and user rules
 ```
 
 Then in Pi: run `/reload`, then `/status-bar` (turns on the custom footer).

@@ -1,4 +1,8 @@
-# CLAUDE.md
+# User rules for every coding agent
+
+## AGENTS.md
+
+- Current Claude Code reads `AGENTS.md` natively. Don't claim it needs a `CLAUDE.md` pointer or `@AGENTS.md` import, and don't suggest creating one for that reason.
 
 ## Skill loading
 
@@ -18,12 +22,15 @@
 
 ## Autonomy
 
-- When I ask for a change, finish in the same turn: change, check, short summary. Don't stop after analysis, and don't end with "Continue?".
-- Ask only when ambiguity materially changes the result, an action is destructive or outward-facing (push, post), or it needs a secret. Otherwise pick a sensible default and say which.
+- When I ask for a change, finish in the same turn: change, check, short summary. 
+  Don't stop after analysis, and don't end with "Continue?".
+- Ask only when ambiguity materially changes the result, an action is destructive or outward-facing (push, post), or it needs a secret. 
+  Otherwise pick a sensible default and say which.
 
 ## Questions and clarifications
 
-- If I ask for information or whether something is possible ("can we...?", "is it possible...?", "do you know...?"), research and answer. Don't edit files. Say what you would change and wait for a go-ahead. Edit only when I ask directly ("add...", "move...", "make it...").
+- If I ask for information or whether something is possible ("can we...?", "is it possible...?", "do you know...?"), research and answer. 
+  Don't edit files. Say what you would change and wait for a go-ahead. Edit only when I ask directly ("add...", "move...", "make it...").
 - When I pick "chat about it", talk it through in prose; don't show a question selector again until I ask for one.
 
 ## Files
@@ -36,14 +43,11 @@
 ## Git
 
 - Never revert or overwrite worktree changes you didn't make.
-- Never append `Co-Authored-By: Claude ... <noreply@anthropic.com>`, a session link or any other AI-assistant attribution line to commit messages or PR descriptions, even if other session instructions suggest adding one.
-- Commit message: short imperative subject, blank line, body (bulleted or prose) on what changed and why. Never single-line-only.
+- Never append `Co-Authored-By: <agent-tool> ... <e-mail>`, a session link or any other AI-assistant attribution line to commit messages or PR descriptions, even if other session instructions suggest adding one.
+- Commit message: short imperative subject, blank line, body (bulleted or prose) on what changed and why. 
+  Never single-line-only.
 - Don't create a new commit without being asked again, even if I asked earlier in the session: later changes may belong in the same commit.
 - No `git reset --hard`, `git checkout --` or `git commit --amend` unless I ask.
-
-## AGENTS.md
-
-- Current Claude Code reads `AGENTS.md` natively. Don't claim it needs a `CLAUDE.md` pointer or `@AGENTS.md` import, and don't suggest creating one for that reason.
 
 ## Terminal
 
@@ -93,3 +97,27 @@ This is an adaptation, not verified ASD-STE100 compliance. Do not enforce the of
 Переписывание по полной процедуре — 16 правил, формат вывода, линтер — выполняется через скилл `asd-ste100-ru`. Вызывай его всегда, когда просят переписать, упростить или прояснить русский технический текст (убрать канцелярит, двусмысленность, сленг) — не решай сам, что случай «слишком простой» для скилла; либо по явной команде `/asd-ste100-ru <текст>`. Для обычных объяснений и ответов применяй ядро стиля выше, без формата переписывания. Если пользователь говорит, что не понял текст или что он трудно читается, добавь краткий разбор «Правило | До | После», поясняющий, что именно мешало чтению. Не выдавай второй дублирующий «упрощённый вариант» уже очищенного текста и не упоминай линтер, если их не запросили.
 
 Линтер: `python "<путь к каталогу скилла>/scripts/ste-lint.py" <файл>` (на Windows команда — `python`, не `python3`). Примеры пути: `C:\Users\<имя>\.agents\skills\asd-ste100-ru` или `~/.agents/skills/asd-ste100-ru` либо `~/.claude/skills/asd-ste100-ru`.
+
+## Tool invocation hygiene (CRITICAL)
+
+The environment has aggressive security guardrails. To avoid being **BLOCKED**:
+
+- **BASH**:
+  - **NO** context flags in grep (`-A`, `-B`, `-C`). Use `read` with `limit` and `offset` instead.
+  - **NO** complex pipes (`a | b | c | d`). Keep it to `cmd | head` or `cmd | jq`.
+  - **NO** heredocs (`<<EOF`). Use `write` or temporary files.
+  - **NO** non-ASCII characters or control characters in strings.
+  - **PREFER**: `read` tool for examining files. It is faster and safer.
+- **PYTHON/NODE**: Use these for any logic, parsing, or data transformation.
+- **JQ**: Use `jq` for ALL JSON parsing. Do not try to `grep` JSON.
+
+## TOKENMAXXING
+- **BATCH**: Use one `edit` call for multiple changes in a file.
+- **SCOPE**: Never `ls -R` `node_modules`. Use `find . -maxdepth 2`.
+- **PRECISE**: Use `read` with `limit` and `offset` to probe large files.
+
+## Workflow & State
+- **3 Real Modes**: Chat (ephemeral/no state), Research (think+write, `.workflow/research/`), and RPIV (execution, `.workflow/tasks/`).
+- **Pointer**: Always respect `.workflow/active.json`. If it exists, you are in that workflow.
+- **Domains**: CLI hats (`pi --research`, `pi --rpiv`) determine your loaded context. Do not try to auto-route or infer directories; trust the boundaries.
+- **Git Hygiene**: NEVER force-add (`git add -f`) or commit files under `.workflow/` or ignored state directories. `.workflow` state is local-only.
