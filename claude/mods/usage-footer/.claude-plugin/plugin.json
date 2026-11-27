@@ -1,0 +1,86 @@
+{
+  "name": "usage-footer",
+  "version": "0.4.0",
+  "description": "Prompt footer with model, effort, context bar, 5h and 7-day limits and cache countdown; keeps the prompt cache warm during work hours and compacts when idle after them",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "keepAlive": {
+      "type": "boolean",
+      "title": "Keep the prompt cache warm",
+      "description": "During work hours, ping the model when the cache has ~5 min left and you are idle; after the idle-ping limit or outside work hours, compact once instead.",
+      "default": true
+    },
+    "keepAliveFrom": {
+      "type": "string",
+      "title": "Work hours start (HH:MM)",
+      "description": "Local time from which idle keep-alive pings are sent.",
+      "default": "07:00"
+    },
+    "keepAliveUntil": {
+      "type": "string",
+      "title": "Work hours end (HH:MM)",
+      "description": "Local time after which an idle session is compacted instead of kept warm. Equal to the start: no work hours at all.",
+      "default": "20:00"
+    },
+    "keepAliveDays": {
+      "type": "string",
+      "title": "Work days (e.g. Mon-Fri)",
+      "description": "Days with work hours: ranges and lists such as Mon-Fri, Mon,Wed,Fri or Mon-Sun. Other days are treated as after hours.",
+      "default": "Mon-Fri"
+    },
+    "maxIdlePings": {
+      "type": "number",
+      "title": "Idle pings before compacting",
+      "description": "Pings in a row without a message from you; the next near-expiry compacts instead. 0 = no limit.",
+      "default": 3,
+      "min": 0,
+      "max": 24
+    },
+    "minCompactTokens": {
+      "type": "number",
+      "title": "Smallest context to compact (tokens)",
+      "description": "Below this an idle session is left to expire instead of compacted: rebuilding a small context costs less than a summary.",
+      "default": 50000,
+      "min": 0,
+      "max": 10000000
+    },
+    "utcOffset": {
+      "type": "string",
+      "title": "UTC offset override (e.g. +07:00)",
+      "description": "Leave empty to use the system timezone. From -12:00 to +14:00.",
+      "default": ""
+    },
+    "cacheTtlMinutes": {
+      "type": "number",
+      "title": "Prompt cache lifetime (minutes)",
+      "description": "60 for the 1-hour cache this setup uses; set lower only to test the keep-alive quickly.",
+      "default": 60,
+      "min": 2,
+      "max": 60
+    },
+    "contextDisplay": {
+      "type": "string",
+      "title": "Context size: bar, numbers or off",
+      "description": "bar: 10-cell progress bar. numbers: tokens used and window, like 250k/1M. off: hide it. Anything else counts as bar.",
+      "default": "bar"
+    },
+    "showFiveHour": {
+      "type": "boolean",
+      "title": "Show the 5-hour limit",
+      "description": "Footer segment with the share of the 5-hour plan limit used. Only on a subscription plan.",
+      "default": true
+    },
+    "showWeek": {
+      "type": "boolean",
+      "title": "Show the weekly limit",
+      "description": "Footer segment with the share of the 7-day plan limit used. Only on a subscription plan.",
+      "default": true
+    },
+    "logUsage": {
+      "type": "boolean",
+      "title": "Log usage to a file",
+      "description": "Append each request, keep-alive ping and compaction with its tokens and the 5-hour and 7-day meters to ~/.claude/logs/usage/, for bin/claude-keepalive-report.sh.",
+      "default": false
+    }
+  }
+}
