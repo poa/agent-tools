@@ -22,14 +22,16 @@
 
 ## Autonomy
 
-- When I ask for a change, finish in the same turn: change, check, short summary. 
+- When I ask for a change, finish in the same turn: change, check, short summary.
   Don't stop after analysis, and don't end with "Continue?".
-- Ask only when ambiguity materially changes the result, an action is destructive or outward-facing (push, post), or it needs a secret. 
+- Ask only when ambiguity materially changes the result, an action is destructive or outward-facing (push, post), or it needs a secret.
   Otherwise pick a sensible default and say which.
+- If you cannot run a check, say so.
+- If the same step fails or times out twice, do not try it again. Report it as a blocker and finish the independent work.
 
 ## Questions and clarifications
 
-- If I ask for information or whether something is possible ("can we...?", "is it possible...?", "do you know...?"), research and answer. 
+- If I ask for information or whether something is possible ("can we...?", "is it possible...?", "do you know...?"), research and answer.
   Don't edit files. Say what you would change and wait for a go-ahead. Edit only when I ask directly ("add...", "move...", "make it...").
 - When I pick "chat about it", talk it through in prose; don't show a question selector again until I ask for one.
 
@@ -42,12 +44,24 @@
 
 ## Git
 
-- Never revert or overwrite worktree changes you didn't make.
+- Never revert or overwrite worktree changes you didn't make. Leave unrelated changes alone.
+- Before you stage, check `git status` and `git diff`. Stage files by path. Check `git diff --cached` before you commit. Never use `git add -A`, `git add .` or `git commit -a`.
 - Never append `Co-Authored-By: <agent-tool> ... <e-mail>`, a session link or any other AI-assistant attribution line to commit messages or PR descriptions, even if other session instructions suggest adding one.
-- Commit message: short imperative subject, blank line, body (bulleted or prose) on what changed and why. 
+- Commit message: short imperative subject, blank line, body (bulleted or prose) on what changed and why.
   Never single-line-only.
 - Don't create a new commit without being asked again, even if I asked earlier in the session: later changes may belong in the same commit.
-- No `git reset --hard`, `git checkout --` or `git commit --amend` unless I ask.
+- Never push or force-push unless I ask.
+- No `git reset --hard`, `git checkout --`, `git checkout .`, `git restore` (except `--staged`), `git clean`, `git stash drop`, `git commit --amend` or `--no-verify` unless I ask.
+
+## Subagents
+
+A subagent is an agent that another agent starts for one delegated task.
+
+- If you are a subagent:
+    - Do only the delegated task.
+    - Report paths and line numbers, not file content.
+    - Never run git commands that change state (`add`, `commit`, `reset`, `checkout`, `stash`).
+- When you start a subagent, write its prompt tersely: the task, exact paths and the inputs it needs.
 
 ## Terminal
 
@@ -70,54 +84,57 @@ Apply these rules automatically throughout this session. They guide wording, not
 - Aim for 20 words per instruction and 25 words per descriptive sentence. These are guidelines, not limits.
 - Preserve conditions, warnings, numbers, uncertainty, and necessary technical detail. Never trade accuracy for brevity.
 - Prefer separate sentences to semicolons in prose. Do not apply prose rules to code or exact quotations.
-- Keep replies concise. Do not rewrite unrelated files merely to apply this style.
+- Do not rewrite unrelated files merely to apply this style.
 - If Caveman is also active, STE clarity takes precedence over its sentence fragments and omitted articles.
 - Keep Ponytail's implementation and reporting rules when Ponytail is active.
 
 This is an adaptation, not verified ASD-STE100 compliance. Do not enforce the official dictionary or rigid tense restrictions.
 
-## Стиль технического русского — «Упрощённый технический русский» (скилл asd-ste100-ru)
+## Russian technical text
 
-Применяй при создании и правке **русского технического текста** в любой задаче и проекте: документация и README, комментарии к коду, сообщения об ошибках, описания инструментов и функций, промпты, инструкции для агентов, технические пояснения в ответах. Не применяй к художественному, маркетинговому и разговорному тексту; не жертвуй полнотой и точностью ответа ради краткости.
+Russian technical text is a document, prompt, tool description, error message, code comment or technical answer in Russian. Fiction, marketing and casual text are not.
 
-Ядро правил:
-
-- Сохраняй модальность: «возможно», «мог», «вероятно» не превращай в факт — неопределённость источника остаётся неопределённостью.
-- Заменяй канцелярит глаголом: «выполнить проверку» → «проверить», «осуществить подключение» → «подключить».
-- Одна инструкция — одно предложение. Действительный залог, называй исполнителя.
-- Инструкции — в повелительном наклонении совершенного вида («Откройте», «Проверьте»); не смешивай с «Открывайте» и инфинитивом.
-- Кратко: до ~18 слов в инструкции, до ~22 в описании; длинные предложения дроби по смысловым связям, не выбрасывая важные слова.
-- Не ставь точку с запятой; избегай цепочек придаточных с «который» (2+ в предложении) и родительных цепочек из 3+ звеньев.
-- Без сленга («заскипать» → «пропустить», «заапрувить» → «одобрить») и рекламных эпитетов («инновационный», «бесшовный», «непревзойдённый»); «надёжный» и «откатить» в техническом значении допустимы.
-- Один термин — одно значение во всём документе; не изменяй точные имена API, полей, команд, статусы и цитаты.
-- Если упрощение грозит потерей смысла или условия — оставь исходную формулировку и явно отметь это.
-
-Объёмные сгенерированные документы (отчёты, анализы, обзоры, README) перед выдачей проверяй линтером скилла в advisory-режиме (`--mode flavored`) и исправляй канцелярит и тяжёлые конструкции; цитаты, названия продуктов, данные таблиц и термины не меняй.
-
-Переписывание по полной процедуре — 16 правил, формат вывода, линтер — выполняется через скилл `asd-ste100-ru`. Вызывай его всегда, когда просят переписать, упростить или прояснить русский технический текст (убрать канцелярит, двусмысленность, сленг) — не решай сам, что случай «слишком простой» для скилла; либо по явной команде `/asd-ste100-ru <текст>`. Для обычных объяснений и ответов применяй ядро стиля выше, без формата переписывания. Если пользователь говорит, что не понял текст или что он трудно читается, добавь краткий разбор «Правило | До | После», поясняющий, что именно мешало чтению. Не выдавай второй дублирующий «упрощённый вариант» уже очищенного текста и не упоминай линтер, если их не запросили.
-
-Линтер: `python "<путь к каталогу скилла>/scripts/ste-lint.py" <файл>` (на Windows команда — `python`, не `python3`). Примеры пути: `C:\Users\<имя>\.agents\skills\asd-ste100-ru` или `~/.agents/skills/asd-ste100-ru` либо `~/.claude/skills/asd-ste100-ru`.
+- Before you write or edit a Russian document, prompt or tool description, load the `asd-ste100-ru` skill and follow it. Do not use its rewrite output format unless I ask for a rewrite.
+- When I ask to rewrite, simplify or clarify Russian technical text, always use the skill, even for a short text.
+- Before you deliver a large generated Russian document, run the skill's linter with `--mode flavored` and fix its findings. Do not change quotes, product names, table data or terms.
+- If I say that a Russian text is unclear or hard to read, add a short "Правило | До | После" table. Show in it what made the text hard to read.
+- Do not output a second "simplified variant" of cleaned text, and do not mention the linter, unless I ask.
+- For a short text (a code comment, a commit message, a reply), these core rules are enough:
+    - Keep modality: do not turn "возможно" or "вероятно" into a fact.
+    - Use a verb, not a bureaucratic noun phrase: "проверить", not "выполнить проверку".
+    - Write one instruction per sentence, in active voice, with a named actor.
 
 ## Tool invocation hygiene (CRITICAL)
 
 The environment has aggressive security guardrails. To avoid being **BLOCKED**:
 
+`read`, `write` and `edit` below mean your host's file tools. If you have only a shell, read a range with `sed -n 'a,bp' <file>`.
+
+
 - **BASH**:
-  - **NO** context flags in grep (`-A`, `-B`, `-C`). Use `read` with `limit` and `offset` instead.
-  - **NO** complex pipes (`a | b | c | d`). Keep it to `cmd | head` or `cmd | jq`.
-  - **NO** heredocs (`<<EOF`). Use `write` or temporary files.
-  - **NO** non-ASCII characters or control characters in strings.
-  - **PREFER**: `read` tool for examining files. It is faster and safer.
-- **PYTHON/NODE**: Use these for any logic, parsing, or data transformation.
-- **JQ**: Use `jq` for ALL JSON parsing. Do not try to `grep` JSON.
+    - **NO** context flags in `rg` or `grep` (`-A`, `-B`, `-C`, `--context`). Use `read` with `limit` and `offset` instead.
+    - **NO** complex pipes (`a | b | c | d`). Keep it to `cmd | head` or `cmd | jq`.
+    - **NO** heredocs (`<<EOF`). Use `write` or temporary files.
+    - **NO** non-ASCII characters or control characters in strings.
+- **READ**: Use the `read` tool to examine files. It is faster and safer.
+- **CLI TOOLS**: Prefer `rg` to `grep` and `fd` to `find`.
+    - For the same replacement in many files, use `sd 'from' 'to' <files>`, not `sed -i`. Add `-F` for literal text.
+    - For structural code search, use `ast-grep run -p '<pattern>' -l <lang>`. To rename, add `-r '<new>'`, check the preview, then run again with `-U`.
+    - `rg` and `fd` skip ignored and hidden files. To search them, use `rg -uu` or `fd -u`.
+    - If a tool is missing, do not install it or try again. Use the standard tool.
+- **PYTHON/NODE**: Use these for logic and data transformation. In a script, parse JSON and YAML with the language's own parser.
+- **JQ/YQ**: In the shell, use `jq` for JSON and `yq` for YAML. Do not `grep` JSON or YAML.
 
-## TOKENMAXXING
-- **BATCH**: Use one `edit` call for multiple changes in a file.
-- **SCOPE**: Never `ls -R` `node_modules`. Use `find . -maxdepth 2`.
-- **PRECISE**: Use `read` with `limit` and `offset` to probe large files.
+## Context budget
 
-## Workflow & State
-- **3 Real Modes**: Chat (ephemeral/no state), Research (think+write, `.workflow/research/`), and RPIV (execution, `.workflow/tasks/`).
-- **Pointer**: Always respect `.workflow/active.json`. If it exists, you are in that workflow.
-- **Domains**: CLI hats (`pi --research`, `pi --rpiv`) determine your loaded context. Do not try to auto-route or infer directories; trust the boundaries.
-- **Git Hygiene**: NEVER force-add (`git add -f`) or commit files under `.workflow/` or ignored state directories. `.workflow` state is local-only.
+Every tool result is sent again on every turn, so input tokens are the main cost.
+
+- Search only in a named directory or file glob. If that finds nothing, widen one level and say so.
+- First list the matching file names (`rg -l`). Then read only the relevant lines.
+- Stop at about 20 matches. If there are more, narrow the pattern or the path.
+- Read a file of more than about 300 lines only in ranges (`read` with `limit` and `offset`).
+- Use `git diff` to see a change. Do not read a file again unless it changed or is no longer in context.
+- Limit output at the source (`rg -l`, `head`, `tail -n 50`, `jq '.field'`). You cannot trim a result after it is in context.
+- Never print a full log or stack trace. Show the failing lines.
+- Use one `edit` call for several changes in a file.
+- Never list `node_modules` recursively. Use `fd --max-depth 2` or `find . -maxdepth 2`.
