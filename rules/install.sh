@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Link rules/global.md as the user-level AGENTS.md of Codex, OpenCode and Pi. Safe to re-run.
 # Usage: rules/install.sh [codex|opencode|pi]...   (no names: all three)
-# Claude Code reads only ~/.claude/CLAUDE.md: claude/install.sh links the same file there.
+# Claude Code reads user-level rules only from ~/.claude/CLAUDE.md (AGENTS.md only per project): claude/install.sh links the same file there.
 # An agent whose config folder does not exist is skipped. An existing different file is kept as <file>.backup.
 set -euo pipefail
 

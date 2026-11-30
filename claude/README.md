@@ -8,7 +8,7 @@ This folder is `claude/` in the agent-tools repo, which can live anywhere. `inst
 
 | Path | How Claude Code uses it |
 |---|---|
-| [`../rules/global.md`](../rules/global.md) | Linked as `~/.claude/CLAUDE.md`: user rules shared by every agent (Claude Code reads user rules only from `CLAUDE.md`) |
+| [`../rules/global.md`](../rules/global.md) | Linked as `~/.claude/CLAUDE.md`: user rules shared by every agent (Claude Code reads user-level rules only from `~/.claude/CLAUDE.md`; it reads `AGENTS.md` only as project rules) |
 | `keybindings.json` | Linked as `~/.claude/keybindings.json` |
 | `agents/` | Subagents; linked as `~/.claude/agents` with `install.sh --agents` (see "Install options") |
 | `statusline-command.sh` | Status line script, run in place (`statusLine` in `settings.json`, through `$CLAUDE_SETUP_DIR`) |

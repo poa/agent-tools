@@ -32,7 +32,7 @@
 ## Questions and clarifications
 
 - If I ask for information or whether something is possible ("can we...?", "is it possible...?", "do you know...?"), research and answer.
-  Don't edit files. Say what you would change and wait for a go-ahead. Edit only when I ask directly ("add...", "move...", "make it...").
+  Don't edit files. Say what you would change and wait for a go-ahead. Edit only when I ask directly ("add...", "move...", "make it...", "would you...?").
 - When I pick "chat about it", talk it through in prose; don't show a question selector again until I ask for one.
 
 ## Files
@@ -51,7 +51,7 @@
   Never single-line-only.
 - Don't create a new commit without being asked again, even if I asked earlier in the session: later changes may belong in the same commit.
 - Never push or force-push unless I ask.
-- No `git reset --hard`, `git checkout --`, `git checkout .`, `git restore` (except `--staged`), `git clean`, `git stash drop`, `git commit --amend` or `--no-verify` unless I ask.
+- No `git reset --hard`, `git checkout --`, `git checkout .`, `git restore` (except `git restore --staged <path>` without `--worktree` or `-W`), `git clean`, `git stash drop`, `git commit --amend` or `--no-verify` unless I ask.
 
 ## Subagents
 

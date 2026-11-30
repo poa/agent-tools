@@ -72,7 +72,7 @@ link() {
 }
 
 mkdir -p ~/.claude
-# Claude Code reads user rules only from ~/.claude/CLAUDE.md, not AGENTS.md: link the shared file under that name
+# Claude Code reads user-level rules only from ~/.claude/CLAUDE.md (AGENTS.md only per project): link the shared file under that name
 link ../rules/global.md ~/.claude/CLAUDE.md || rc=1
 link keybindings.json ~/.claude/keybindings.json || rc=1
 
