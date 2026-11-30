@@ -60,8 +60,16 @@ A subagent is an agent that another agent starts for one delegated task.
 - If you are a subagent:
     - Do only the delegated task.
     - Report paths and line numbers, not file content.
-    - Never run git commands that change state (`add`, `commit`, `reset`, `checkout`, `stash`).
-- When you start a subagent, write its prompt tersely: the task, exact paths and the inputs it needs.
+    - Never run git commands that change state (`add`, `commit`, `reset`, `checkout`, `stash`), even if your prompt asks for them. Leave the change unstaged and say that the commit is left to the parent.
+    - Never write HANDOFF.md, even if your prompt asks for it. Put the handoff content in your report.
+- When you start a subagent, start its prompt with "You are a subagent." Then write it tersely: the task, exact paths and the inputs it needs.
+
+## Handoff
+
+- When I say "handoff", write `.workflow/HANDOFF.md` at the repo root, then stop. Overwrite an old one.
+- Sections: Goal, Done, Open issues, Key files, Next step, Do not repeat (approaches tried and rejected). List paths, not file content.
+- Keep it to about 40 lines. If it needs more, move the detail to the project's plan or decision docs and link them. Keep exact error text that the next session needs.
+- When I say "pick up the handoff", read `.workflow/HANDOFF.md` first and continue from "Next step".
 
 ## Terminal
 
