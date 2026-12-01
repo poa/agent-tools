@@ -13,6 +13,8 @@ Instructions for AI agents working in this repository. The repo holds personal s
 
 ## Project documentation
 
+`docs/` is a local link to `docs/` in the private repo (`agent-tools-priv`), made by `install.sh`. It is ignored by git here; commit docs changes in the private repo.
+If `docs/` is missing, there are no project docs on this machine: do not create the folder.
 Follow [docs/README.md](docs/README.md) for placement, naming, and lifecycle rules.
 Skip `archive/` folders unless the task requires history.
 

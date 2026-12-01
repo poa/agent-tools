@@ -24,9 +24,28 @@ Work endpoints, provider names and other private settings live in a separate pri
 - **Pi:** `~/.pi/agent/settings.json` is merged from `pi/settings.json` and the private `pi/settings.json` (provider, default model). It is a regular file because Pi writes to it and the nothing bootstrap copies over it: run `./install.sh pi` again after the bootstrap. The private `pi/models.json` and `pi/mcp.json` are linked: Pi only reads them.
 - **Claude Code:** the public `claude/settings.json` (privacy flags, status line, theme, the enabled plugins and their marketplaces) is passed with `--settings` and wins over everything. The private `claude/settings.json` (`autoMode`, which names work repos) is merged into `~/.claude/settings.json`. A plugin enabled in the public file can't be turned off with `/plugin`: remove it from `claude/settings.json`.
 - **OpenCode:** it loads `opencode.json`, then `opencode.jsonc` on top. `~/.config/opencode/opencode.json` is merged from `opencode/opencode.json` (permissions, compaction, public plugins) and the private `opencode/opencode.json` (username, models, agents, provider, a local plugin). `opencode.jsonc` stays machine-only, for keys with literal tokens (`mcp`, `indexing`). A key there overrides the repo layers. `opencode/cli.json` (TUI settings) is linked.
-- **Codex:** the private `codex/profile.toml` is appended to the generated `poa.config.toml`. It may only add new tables, such as `[mcp_servers.<name>]`. The installer rejects top-level keys and duplicates. The private repo has no Codex file yet.
+- **Codex:** the private `codex/custom.config.toml` is appended to the generated `custom.config.toml`. It may only add new tables, such as `[mcp_servers.<name>]`. The installer rejects top-level keys and duplicates. The private repo has no Codex file yet.
 
-Shared parts: [`skills/`](skills/) (agent skills), [`patches/`](patches/) (patches for other repos), [`docs/`](docs/README.md) (ideas, plans, decisions). Palette and footer spec: [`customization.md`](customization.md). Rules for agents working in this repo are in [`AGENTS.md`](AGENTS.md).
+The merge goes one way: an edit you make in a live config does not reach the repo. To find such edits and to preview an install, run `./install.sh --diff [<agent>...]`. It changes nothing.
+- For a merged JSON file, it prints each live key that no layer has (`live-only`), each live key that a layer sets to another value (`differs`), and each layer key the live file lacks (`repo-only`). The next install overwrites a `differs` value and adds a `repo-only` key. For Claude Code, the public `claude/settings.json` is never written into the live file: it counts only for `live-only` and `differs`, and its value already wins at runtime.
+- For Codex, it prints a diff of the generated profile, with the live lines as `+`.
+
+An install prints each live value it overwrites (`overwrote` lines for JSON, a diff for the Codex profile) and keeps the previous file as `.bak`. Each new install replaces that `.bak`.
+
+Copy each change you want to keep into the public or the private layer, then run `./install.sh <agent>`. Linked files (rules, keybindings, Pi extensions, OpenCode `cli.json`) need no sync: you edit the repo file directly.
+
+Shared parts: [`skills/`](skills/) (agent skills), [`patches/`](patches/) (patches for other repos), [`bench/`](bench/README.md) (token usage of rules variants). Project docs (ideas, plans, decisions) live in the private repo: `install.sh` links them as `docs/`. Palette and footer spec: [`customization.md`](customization.md). Rules for agents working in this repo are in [`AGENTS.md`](AGENTS.md).
+
+## Bench: token usage of rules variants
+
+[`bench/`](bench/README.md) runs one task several times per agent, each time with a different global rules file, and compares token usage. It works with `claude`, `codex`, `opencode` and `pi`.
+
+1. Write the task prompt to a file. The file name without extension is the task name.
+2. Set the repo the agent works in, the start commit and an optional pass check: `export BENCH_REPO=~/git/app BENCH_REF=main BENCH_CHECK='pytest -q'`.
+3. Run each variant, for example 5 times: `bench/run.sh claude none task.md 5`, then `bench/run.sh claude rules/global.md task.md 5`. Put extra agent options after `--`, such as `-- --model sonnet`.
+4. Compare medians: `bench/collect.py | column -ts,`. Add `--csv` for one row per run.
+
+Results go to `~/.cache/agent-bench`. Do not set `BENCH_OUT` under `/tmp`: Claude Code ignores the rules file there. The agents run without permission prompts, so read the task first. Columns, isolation and pitfalls are in [`bench/README.md`](bench/README.md).
 
 ## Headroom
 
@@ -127,7 +146,7 @@ Then in Pi: run `/reload`, then `/status-bar` (turns on the custom footer).
 
 ### nopaste clipboard fix (WSL)
 
-The patch for pasting screenshots in WSL is [`patches/nopaste-wsl.patch`](patches/nopaste-wsl.patch). The full description is in [`docs/plans/2026-11-27-nopaste-wsl-clipboard-bug.md`](docs/plans/2026-11-27-nopaste-wsl-clipboard-bug.md). `pi/install.sh` does NOT apply it, because the code lives in a separate repo, `~/nothing`:
+The patch for pasting screenshots in WSL is [`patches/nopaste-wsl.patch`](patches/nopaste-wsl.patch). `pi/install.sh` does NOT apply it, because the code lives in a separate repo, `~/nothing`:
 
 ```bash
 cd ~/nothing && git apply <agent-tools>/patches/nopaste-wsl.patch

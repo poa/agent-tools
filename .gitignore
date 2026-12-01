@@ -9,3 +9,5 @@ node_modules/
 __pycache__/
 # Type definitions Claude Code generates when it loads a mod
 claude/mods/*/.claude-plugin/types/
+# Project docs: a link to the private repo (install.sh makes it)
+/docs

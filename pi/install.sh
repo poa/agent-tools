@@ -8,6 +8,7 @@
 #   - Writes settings.json: the machine's file, then pi/settings.json, then the private
 #     pi/settings.json on top; packages lists are joined. Keeps the old file as settings.json.bak.
 #   - Links models.json and mcp.json from the private repo, if it has them
+# With --diff it only prints the settings.json keys that differ from the repo layers (see lib/merge-json.sh).
 #
 # Private repo: $AGENT_TOOLS_PRIVATE, or ../agent-tools-priv beside this repo. Without it, only the
 # public part is installed. settings.json is a regular file, not a link: Pi writes to it, and the
@@ -21,6 +22,14 @@ AGENT_DIR="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
 PRIVATE_DIR="${AGENT_TOOLS_PRIVATE:-$REPO_DIR/../agent-tools-priv}"
 if [[ -d $PRIVATE_DIR ]]; then PRIVATE_DIR="$(cd "$PRIVATE_DIR" && pwd)"; else PRIVATE_DIR=""; fi
 EXT_DIR="$AGENT_DIR/extensions"
+
+# settings.json: machine file < public < private. Later layers win; packages are joined in order.
+merge_settings() {
+  bash "$REPO_DIR/lib/merge-json.sh" "$@" "$AGENT_DIR/settings.json" packages \
+    "$REPO_DIR/pi/settings.json" ${PRIVATE_DIR:+"$PRIVATE_DIR/pi/settings.json"}
+}
+# --diff: show settings.json keys that differ from the repo layers, change nothing
+if [[ ${1:-} == --diff ]]; then merge_settings --diff; exit; fi
 
 mkdir -p "$EXT_DIR"
 
@@ -39,9 +48,8 @@ fi
 ln -sf "$REPO_DIR/pi/keybindings.json" "$AGENT_DIR/keybindings.json"
 echo "linked: $AGENT_DIR/keybindings.json"
 
-# 3. settings.json: machine file < public < private. Later layers win; packages are joined in order.
-bash "$REPO_DIR/lib/merge-json.sh" "$AGENT_DIR/settings.json" packages \
-  "$REPO_DIR/pi/settings.json" ${PRIVATE_DIR:+"$PRIVATE_DIR/pi/settings.json"}
+# 3. settings.json
+merge_settings
 
 # 4. Private files Pi only reads: link them. A different existing file is kept as .backup.
 for name in models.json mcp.json; do
@@ -66,5 +74,5 @@ Done. Run `/reload` in pi, then `/status-bar` to enable the custom footer.
 Reminder: the nopaste clipboard fix is NOT installed by this script. To apply it
 after cloning this repo (and pulling the nothing repo), run:
   git apply patches/nopaste-wsl.patch   # inside ~/nothing
-See docs/plans/2026-11-27-nopaste-wsl-clipboard-bug.md for the full procedure.
+See "nopaste clipboard fix (WSL)" in README.md.
 EOF

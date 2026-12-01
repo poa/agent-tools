@@ -7,6 +7,7 @@ usage() {
   cat <<'EOF'
 Usage: install.sh <agent> [options]
        install.sh all
+       install.sh --diff [<agent>...]
        install.sh external-skills [--dry-run] [--project <dir>] [<owner/repo>...]
 
 Agents:
@@ -17,6 +18,13 @@ Agents:
   opencode  opencode/install.sh, then user rules as AGENTS.md
   pi        pi/install.sh, then user rules as AGENTS.md
   all       every agent above, without options
+
+--diff changes nothing. For each agent (default: all), it compares the
+live config with the repo layers. Merged JSON keys: live-only (copy it
+back by hand), differs (the next install overwrites the live value),
+repo-only (the next install adds it). The Codex profile: a diff, with
+the live lines as +. An install prints each live value it overwrites
+and keeps the previous file as .bak.
 
 Each agent also gets the repo skills (skills/*/) linked into its
 skills folder. Re-run after you add or remove a skill.
@@ -32,6 +40,7 @@ EOF
 install_agent() {
   local agent=$1
   shift
+  link_docs
   echo "== $agent"
   case $agent in
     claude) bash "$root/claude/install.sh" "$@" ;;
@@ -44,8 +53,32 @@ install_agent() {
   return $rc
 }
 
+# Project docs live in the private repo: link them as docs/ (ignored by git here)
+link_docs() {
+  local priv=${AGENT_TOOLS_PRIVATE:-$root/../agent-tools-priv}
+  [[ -d $priv/docs && ! -e $root/docs ]] || return 0
+  local src
+  src=$(cd "$priv/docs" && pwd -P)
+  case $OSTYPE in
+    # Git Bash: ln -s copies without Developer Mode; a junction needs no rights
+    msys* | cygwin*) MSYS_NO_PATHCONV=1 cmd.exe /c mklink /J "$(cygpath -w "$root/docs")" "$(cygpath -w "$src")" >/dev/null ;;
+    *) ln -s "$src" "$root/docs" ;;
+  esac && echo "Linked docs/ to $src" || echo "Could not link docs/ to $src; agents see no project docs" >&2
+}
+
 case ${1:-} in
   -h | --help) usage; exit 0 ;;
+  --diff)
+    shift
+    [[ $# -gt 0 ]] || set -- claude codex opencode pi
+    rc=0
+    for agent; do
+      case $agent in claude | codex | opencode | pi) ;; *) usage >&2; exit 2 ;; esac
+      echo "== $agent"
+      bash "$root/$agent/install.sh" --diff || rc=1
+    done
+    exit $rc
+    ;;
   claude) install_agent "$@"; exit ;;
   external-skills) shift; exec bash "$root/skills/install-external.sh" "$@" ;;
   codex | opencode | pi)

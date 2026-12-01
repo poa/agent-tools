@@ -26,6 +26,7 @@ symlink() {
 usage() {
   cat <<'EOF'
 Usage: install.sh [--agents | --no-agents] [--remote-control | --no-remote-control]
+       install.sh --diff
 
 Links this repo into ~/.claude and the shell rc files. Without
 options, keeps what this machine already has; a new machine
@@ -40,6 +41,11 @@ gets none of the optional parts.
                 set the DISABLE_* flags it implied one by one
   --no-remote-control
                 Set CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC again
+  --diff        Change nothing. Print the ~/.claude/settings.json
+                keys that settings.json and the private layer do
+                not have (live-only) or set to another value
+                (differs: the repo value wins), and the private
+                keys the next install adds (repo-only)
   -h, --help    Show this help
 EOF
 }
@@ -47,16 +53,25 @@ EOF
 # Each option is on, off or keep (not given: leave the machine as it is)
 agents=keep
 remote=keep
+diff=0
 for arg; do
   case $arg in
     --agents) agents=on ;;
     --no-agents) agents=off ;;
     --remote-control) remote=on ;;
     --no-remote-control) remote=off ;;
+    --diff) diff=1 ;;
     -h | --help) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
   esac
 done
+
+# Private layer: $AGENT_TOOLS_PRIVATE, or ../agent-tools-priv beside the agent-tools repo
+private=${AGENT_TOOLS_PRIVATE:-$(dirname "$repo")/../agent-tools-priv}
+if [[ $diff = 1 ]]; then
+  # settings.json is applied with --settings at runtime, never written into ~/.claude/settings.json
+  exec bash "$(dirname "$repo")/lib/merge-json.sh" --diff --ref "$repo/settings.json" ~/.claude/settings.json - "$private/claude/settings.json"
+fi
 
 # link <file in repo> <path>: replaces an identical copy, refuses to overwrite a different one.
 # The file may sit outside claude/ (../rules/global.md); readlink -f drops the ".." from the link.
@@ -118,10 +133,8 @@ remote_control() {
 }
 if [[ $remote != keep ]]; then remote_control "$remote" || rc=1; fi
 
-# Private layer: $AGENT_TOOLS_PRIVATE, or ../agent-tools-priv beside the agent-tools repo. Its claude/settings.json
-# is merged into ~/.claude/settings.json (it wins there). The repo settings.json, passed with --settings, still
-# wins over both, so private keys must not repeat its keys.
-private=${AGENT_TOOLS_PRIVATE:-$(dirname "$repo")/../agent-tools-priv}
+# The private claude/settings.json is merged into ~/.claude/settings.json (it wins there). The repo settings.json,
+# passed with --settings, still wins over both, so private keys must not repeat its keys.
 if [[ -f $private/claude/settings.json ]]; then
   bash "$(dirname "$repo")/lib/merge-json.sh" ~/.claude/settings.json - "$private/claude/settings.json" || rc=1
 fi
