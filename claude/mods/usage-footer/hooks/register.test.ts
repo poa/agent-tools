@@ -2,7 +2,7 @@ import { describe, expect, mock, test } from 'claude-code/testing'
 import type { Engine, MockClock } from 'claude-code/testing'
 import type { On, RenderElement, SessionUsage } from 'claude-code'
 
-import { bar, buildSegments, configuredEffort, costNote, modelName, tokens, totalsSegment, windowSize } from './register'
+import { bar, buildSegments, configuredEffort, costNote, modelName, rowWidth, tokens, totalsSegment, windowSize } from './register'
 import type { Segment } from './register'
 
 const usage: SessionUsage = {
@@ -15,8 +15,11 @@ const usage: SessionUsage = {
   cost: { usd: 1 },
 }
 
-const text = (s: Segment) => s.map(p => p.text).join('')
-const fillColor = (s: Segment) => s[0]?.color
+// A column's lines, top to bottom, joined by '/'.
+const text = (s: Segment) => s.map(line => line.map(p => p.text).join('')).join('/')
+const fillColor = (s: Segment) => s[0]?.[0]?.color
+// The color of a segment's value: the first part of its first line.
+const valueColor = (s: Segment | undefined) => s?.[0]?.[0]?.color
 
 describe('modelName', () => {
   test('turns model IDs into display names', async () => {
@@ -54,21 +57,26 @@ describe('bar', () => {
 describe('buildSegments', () => {
   test('model, effort, context bar and 5h limit; no cache before the first request', async () => {
     const s = buildSegments(usage, 'Opus 5.5', 'medium', undefined, 0)
-    expect(s.map(text)).toEqual(['Opus 5.5', 'medium', '▰▰▰▱▱▱▱▱▱▱', '5h 85%', '7d 6%'])
-    expect(s[3]?.[0]?.color).toBe('red')
+    expect(s.map(text)).toEqual(['Opus 5.5/medium', '▰▰▰▱▱▱▱▱▱▱', '85%/5h', '6%/7d'])
+    expect(valueColor(s[2])).toBe('red')
+    expect(buildSegments(usage, undefined, 'high', undefined, 0, undefined, { context: 'off', fiveHour: false, week: false }).map(text)).toEqual(['high'])
   })
 
   test('7d limit follows 5h; each can be switched off', async () => {
     const u = usage
-    expect(buildSegments(u, undefined, undefined, undefined, 0).map(text)).toEqual(['▰▰▰▱▱▱▱▱▱▱', '5h 85%', '7d 6%'])
-    expect(buildSegments(u, undefined, undefined, undefined, 0, undefined, { fiveHour: false, week: true }).map(text)).toEqual(['▰▰▰▱▱▱▱▱▱▱', '7d 6%'])
-    expect(buildSegments(u, undefined, undefined, undefined, 0, undefined, { fiveHour: true, week: false }).map(text)).toEqual(['▰▰▰▱▱▱▱▱▱▱', '5h 85%'])
+    expect(buildSegments(u, undefined, undefined, undefined, 0).map(text)).toEqual(['▰▰▰▱▱▱▱▱▱▱', '85%/5h', '6%/7d'])
+    expect(buildSegments(u, undefined, undefined, undefined, 0, undefined, { fiveHour: false, week: true }).map(text)).toEqual(['▰▰▰▱▱▱▱▱▱▱', '6%/7d'])
+    expect(buildSegments(u, undefined, undefined, undefined, 0, undefined, { fiveHour: true, week: false }).map(text)).toEqual(['▰▰▰▱▱▱▱▱▱▱', '85%/5h'])
   })
 
   test('context as numbers or off', async () => {
     const at = (context: 'bar' | 'numbers' | 'off') => buildSegments(usage, undefined, undefined, undefined, 0, undefined, { context, fiveHour: false, week: false })
+    // 250k over 1M in a column, 250k/1M on one row
     expect(at('numbers').map(text)).toEqual(['250k/1M'])
-    expect(at('numbers')[0]?.[0]?.color).toBe('green')
+    expect(at('numbers')[0]?.length).toBe(2)
+    expect(at('numbers')[0]?.joiner).toBe('/')
+    expect(rowWidth(at('numbers'))).toBe(7)
+    expect(fillColor(at('numbers')[0]!)).toBe('green')
     expect(at('off')).toEqual([])
     expect(at('bar').map(text)).toEqual(['▰▰▰▱▱▱▱▱▱▱'])
     expect(windowSize(200_000)).toBe('200k')
@@ -77,17 +85,17 @@ describe('buildSegments', () => {
 
   test('cache countdown: green above 15m, yellow at 15m or less, red when cold', async () => {
     const last = 1_000_000
-    expect(buildSegments(usage, undefined, undefined, last, last + 18 * 60_000 + 1).at(-1)).toEqual([{ text: 'cache 42m', color: 'green' }])
-    expect(buildSegments(usage, undefined, undefined, last, last + 50 * 60_000).at(-1)).toEqual([{ text: 'cache 10m', color: 'yellow' }])
-    expect(buildSegments(usage, undefined, undefined, 0, 61 * 60_000).at(-1)).toEqual([{ text: 'cache cold', color: 'red' }])
+    expect(buildSegments(usage, undefined, undefined, last, last + 18 * 60_000 + 1).at(-1)).toEqual([[{ text: '42m', color: 'green' }], [{ text: 'cache' }]])
+    expect(buildSegments(usage, undefined, undefined, last, last + 50 * 60_000).at(-1)).toEqual([[{ text: '10m', color: 'yellow' }], [{ text: 'cache' }]])
+    expect(buildSegments(usage, undefined, undefined, 0, 61 * 60_000).at(-1)).toEqual([[{ text: 'cold', color: 'red' }], [{ text: 'cache' }]])
   })
 
   test('token totals after effort, before context; CH green from 80%, yellow from 50%, red below', async () => {
     const u = { input_tokens: 1_000_000, output_tokens: 136_000, cache_read_input_tokens: 31_000_000, cache_creation_input_tokens: 10_000_000 }
     const s = buildSegments(usage, 'Opus 5.5', 'medium', undefined, 0, undefined, { fiveHour: false, week: false }, u)
-    expect(s.map(text)).toEqual(['Opus 5.5', 'medium', '↑11.0M ↓136k R31.0M CH73.8%', '▰▰▰▱▱▱▱▱▱▱'])
-    expect(s[2]?.[1]?.color).toBe('yellow')
-    const hit = (read: number) => totalsSegment({ input_tokens: 100 - read, output_tokens: 0, cache_read_input_tokens: read, cache_creation_input_tokens: 0 })?.[1]?.color
+    expect(s.map(text)).toEqual(['Opus 5.5/medium', '↑11.0M ↓136k/R31.0M CH73.8%', '▰▰▰▱▱▱▱▱▱▱'])
+    expect(s[1]?.[1]?.[1]?.color).toBe('yellow')
+    const hit = (read: number) => totalsSegment({ input_tokens: 100 - read, output_tokens: 0, cache_read_input_tokens: read, cache_creation_input_tokens: 0 })?.[1]?.[1]?.color
     expect([hit(49), hit(50), hit(79), hit(80)]).toEqual(['red', 'yellow', 'yellow', 'green'])
     expect(totalsSegment({ input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 })).toBeUndefined()
   })
@@ -131,9 +139,30 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(await ui.find({ text: 'Opus 5.5' })).toBeDefined()
     expect(await ui.find({ text: '▰▰▰' })).toBeDefined()
     expect(await ui.find({ text: '▱▱▱▱▱▱▱' })).toBeDefined()
-    expect(await ui.find({ text: '5h 85%' })).toBeDefined()
+    expect(await ui.find({ text: '5h' })).toBeDefined()
+    expect(await ui.find({ text: '85%' })).toBeDefined()
   })
 }
+
+test('rowWidth: lines joined by a space, segments by " · "', async () => {
+  // 'Opus 5.5 medium' 15 + ' · ' 3 + '85% 5h' 6
+  expect(rowWidth(buildSegments(usage, 'Opus 5.5', 'medium', undefined, 0, undefined, { context: 'off', fiveHour: true, week: false }))).toBe(24)
+})
+
+test('one row when it fits the terminal, columns when it does not', async ($, on) => {
+  mock.clock(on)
+  on('session.usage', () => ({ value: usage }))
+  on('session.model', () => ({ value: 'claude-opus-5-5' }))
+  const at = (columns: number) =>
+    $.ui.mount({ plugin: 'usage-footer', surface: 'terminal', component: 'SessionMode', props: { modes: [] }, viewport: { columns, rows: 40 } })
+
+  const wide = await at(200)
+  expect(await wide.find({ key: 'columns' })).toBeUndefined()
+  expect(await wide.find({ text: '5h' })).toBeDefined()
+  const narrow = await at(30)
+  expect(await narrow.find({ key: 'columns' })).toBeDefined()
+  expect(await narrow.find({ text: '5h' })).toBeDefined()
+})
 
 test('shows the model of the last main-thread request, not the configured one', async ($, on) => {
   mock.clock(on)

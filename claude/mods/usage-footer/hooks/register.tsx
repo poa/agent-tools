@@ -183,7 +183,20 @@ export function logRecord(
 }
 
 export type Part = { text: string; color?: string; bold?: boolean; dim?: boolean }
-export type Segment = Part[]
+// One footer item as lines, each a run of parts: one row joins them with `joiner` (a space by default),
+// a narrow terminal stacks them in a column.
+export type Segment = Part[][] & { joiner?: string }
+
+const SEPARATOR = ' · '
+// Cells the engine's footer padding takes from the viewport: 2 on each side, measured in a terminal.
+const FOOTER_MARGIN = 4
+
+// Cells the footer takes on one row. shortcut: counts a code point as one cell, true for the symbols used here.
+export function rowWidth(segments: Segment[]): number {
+  const width = (s: Segment) =>
+    s.reduce((sum, line) => sum + line.reduce((n, p) => n + [...p.text].length, 0), (s.joiner ?? ' ').length * (s.length - 1))
+  return segments.reduce((sum, s) => sum + width(s), SEPARATOR.length * (segments.length - 1))
+}
 
 const BAR_CELLS = 10
 
@@ -199,8 +212,8 @@ export function totalsSegment(u: Usage): Segment | undefined {
   }
   const hit = (100 * u.cache_read_input_tokens) / total
   return [
-    { text: `↑${tokens(u.input_tokens + u.cache_creation_input_tokens)} ↓${tokens(u.output_tokens)} R${tokens(u.cache_read_input_tokens)} ` },
-    { text: `CH${hit.toFixed(1)}%`, color: byPercentUp(hit) },
+    [{ text: `↑${tokens(u.input_tokens + u.cache_creation_input_tokens)} ↓${tokens(u.output_tokens)}` }],
+    [{ text: `R${tokens(u.cache_read_input_tokens)} ` }, { text: `CH${hit.toFixed(1)}%`, color: byPercentUp(hit) }],
   ]
 }
 
@@ -208,10 +221,15 @@ export function bar(percent: number): Segment {
   const filled = Math.min(BAR_CELLS, Math.max(0, Math.round((percent / 100) * BAR_CELLS)))
   const color = byPercent(percent)
   return [
-    { text: '▰'.repeat(filled), color },
-    { text: '▱'.repeat(BAR_CELLS - filled), dim: true },
+    [
+      { text: '▰'.repeat(filled), color },
+      { text: '▱'.repeat(BAR_CELLS - filled), dim: true },
+    ],
   ]
 }
+
+// A colored value before or over its label: 85% 5h.
+const valued = (value: string, label: string, color: string): Segment => [[{ text: value, color }], [{ text: label }]]
 
 export function buildSegments(
   usage: SessionUsage,
@@ -225,11 +243,16 @@ export function buildSegments(
 ): Segment[] {
   const segments: Segment[] = []
 
+  // Model over effort.
+  const modelLines: Part[][] = []
   if (model) {
-    segments.push([{ text: model, color: 'magenta', bold: true }])
+    modelLines.push([{ text: model, color: 'magenta', bold: true }])
   }
   if (effort) {
-    segments.push([{ text: effort, color: 'cyan' }])
+    modelLines.push([{ text: effort, color: 'cyan' }])
+  }
+  if (modelLines.length > 0) {
+    segments.push(modelLines)
   }
   const t = totals && totalsSegment(totals)
   if (t) {
@@ -239,7 +262,8 @@ export function buildSegments(
   const { tokens: used, window, percent } = usage.context
   if (show.context === 'numbers') {
     if (used !== undefined && percent !== undefined) {
-      segments.push([{ text: `${tokens(used)}/${windowSize(window)}`, color: byPercent(percent) }])
+      const color = byPercent(percent)
+      segments.push(Object.assign([[{ text: tokens(used), color }], [{ text: windowSize(window), color }]], { joiner: '/' }))
     }
   } else if (show.context !== 'off' && percent !== undefined) {
     segments.push(bar(percent))
@@ -247,20 +271,16 @@ export function buildSegments(
 
   const fiveHour = fiveHourUsed(usage)
   if (show.fiveHour && fiveHour !== undefined) {
-    segments.push([{ text: `5h ${Math.round(fiveHour)}%`, color: byPercent(fiveHour) }])
+    segments.push(valued(`${Math.round(fiveHour)}%`, '5h', byPercent(fiveHour)))
   }
   const week = meter(usage, 'seven_day').used
   if (show.week && week !== undefined) {
-    segments.push([{ text: `7d ${Math.round(week)}%`, color: byPercent(week) }])
+    segments.push(valued(`${Math.round(week)}%`, '7d', byPercent(week)))
   }
 
   if (lastRequestAt !== undefined) {
     const leftMin = Math.ceil((lastRequestAt + ttlMs - now) / MINUTE_MS)
-    segments.push([
-      leftMin > 0
-        ? { text: `cache ${leftMin}m`, color: leftMin > 15 ? 'green' : 'yellow' }
-        : { text: 'cache cold', color: 'red' },
-    ])
+    segments.push(leftMin > 0 ? valued(`${leftMin}m`, 'cache', leftMin > 15 ? 'green' : 'yellow') : valued('cold', 'cache', 'red'))
   }
 
   return segments
@@ -272,16 +292,16 @@ export function keepAliveSegment(settings: Settings, p: PlanInput, pausedBy: Pau
     return undefined
   }
   if (pausedBy !== null) {
-    return [{ text: pausedBy === 'cold' ? 'keep-alive paused: cache was cold' : 'keep-alive paused: pings failed', color: 'yellow' }]
+    return [[{ text: 'keep-alive paused:', color: 'yellow' }], [{ text: pausedBy === 'cold' ? 'cache was cold' : 'pings failed', color: 'yellow' }]]
   }
   switch (plan(p)) {
     case 'ping': {
       const limit = p.maxIdlePings > 0 ? `/${p.maxIdlePings}` : ''
-      const count = p.keepAlives > 0 ? ` ×${p.keepAlives}${limit}` : ''
-      return [{ text: `keep-alive${count} →${settings.untilText}`, dim: true }]
+      const count = p.keepAlives > 0 ? `×${p.keepAlives}${limit} ` : ''
+      return [[{ text: 'keep-alive', dim: true }], [{ text: `${count}→${settings.untilText}`, dim: true }]]
     }
     case 'compact':
-      return [{ text: 'compact on expiry', dim: true }]
+      return [[{ text: 'compact', dim: true }], [{ text: 'on expiry', dim: true }]]
     default:
       return undefined
   }
@@ -581,17 +601,42 @@ export const register: Register = (on, options) => {
     }
 
     const { Box, Text } = $.ui.resolve(e)
+    const runs = (line: Part[]) =>
+      line.map(p => (
+        <Text color={p.color} bold={p.bold} dimColor={p.dim}>{p.text}</Text>
+      ))
+    // One row when it fits the terminal: beside the modes, or under them (the outer Box wraps it).
+    // Narrower: centered columns that wrap whole, since a Text squeezed in a row wraps inside itself.
+    const oneRow = e.viewport === undefined || rowWidth(segments) <= e.viewport.columns - FOOTER_MARGIN
     return (
-      <Box>
+      <Box flexWrap="wrap" columnGap={1}>
         {inner}
-        {segments.map((parts, i) => (
+        {oneRow ? (
           <Text>
-            {i === 0 ? ' ' : <Text dimColor> · </Text>}
-            {parts.map(p => (
-              <Text color={p.color} bold={p.bold} dimColor={p.dim}>{p.text}</Text>
+            {segments.map((lines, i) => (
+              <Text>
+                {i > 0 && <Text dimColor>{SEPARATOR}</Text>}
+                {lines.map((line, j) => (
+                  <Text>
+                    {j > 0 && <Text color={line[0]?.color}>{lines.joiner ?? ' '}</Text>}
+                    {runs(line)}
+                  </Text>
+                ))}
+              </Text>
             ))}
           </Text>
-        ))}
+        ) : (
+          // Right-aligned like the one row, which the engine draws at the footer's right.
+          <Box key="columns" width="100%" flexWrap="wrap" justifyContent="flex-end" columnGap={2}>
+            {segments.map(lines => (
+              <Box flexDirection="column" alignItems="center">
+                {lines.map(line => (
+                  <Text>{runs(line)}</Text>
+                ))}
+              </Box>
+            ))}
+          </Box>
+        )}
       </Box>
     ) as RenderElement
   })
