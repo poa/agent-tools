@@ -35,6 +35,7 @@ def short_tokens(count):
     return f"{count / 1_000_000:.1f}M"
 
 
+BRIGHT_BLACK = "#777777"
 BRIGHT_BLUE = "#99AAFF"
 BRIGHT_GREEN = "#99FFAA"
 BRIGHT_RED = "#FF9999"
@@ -174,10 +175,16 @@ def render(state):
     used = context.get("used_tokens")
     size = context.get("context_window_size")
     if (ctx_percent := context.get("used_percentage")) is not None:
-        counts = f":{short_tokens(used)}/{short_tokens(size)}" if used is not None and size else ""
-        fields.append(usage_field(f"{ctx_percent:.1f}%{counts}", ctx_percent))
+        current = f"{ctx_percent:.1f}%"
+        if used is not None and size:
+            fields.append({"type": "row", "props": {"gap": 0}, "children": [
+                usage_field(f"{current}:{short_tokens(used)}", ctx_percent),
+                colored(f"/{short_tokens(size)}", BRIGHT_BLACK),
+            ]})
+        else:
+            fields.append(usage_field(current, ctx_percent))
     elif size:
-        fields.append(colored(f"?/{short_tokens(size)}", DIM))
+        fields.append(colored(f"?/{short_tokens(size)}", BRIGHT_BLACK))
 
     snapshots = state.get("account", {}).get("rate_limits", [])
     codex_limits = next((snapshot for snapshot in snapshots if snapshot.get("limit_id") == "codex"), {})
@@ -186,7 +193,10 @@ def render(state):
     separate_usage = ctx_percent is not None or bool(size)
     for label, minutes in (("5h", 300), ("7d", 10080)):
         if (percent := percentages.get(minutes)) is not None:
-            field = usage_field(f"{label} {int(percent)}%", percent)
+            field = {"type": "row", "props": {"gap": 1}, "children": [
+                usage_field(f"{int(percent)}%", percent),
+                colored(label, BRIGHT_BLACK),
+            ]}
             if separate_usage:
                 field = {"type": "row", "props": {"gap": 1}, "children": [colored(BULLET, DIM), field]}
                 separate_usage = False

@@ -81,7 +81,7 @@ Path should be compacted if not enough room for full path. Sample: `~/p/t/t/proj
 **Second row: metrics and model info**
 
 ```
-↑11.4M ↓136k R31.2M CH73.2% 30t/s $0.03 26.6%:70k/262k                          <model> • <effort>
+↑11.4M ↓136k R31.2M CH73.2% 30t/s $0.03 26.6%:70k/262k • 10% 5h 19% 7d <model> • <effort>
 ```
 
 | Metric | Display | Description | Color rule |
@@ -92,10 +92,10 @@ Path should be compacted if not enough room for full path. Sample: `~/p/t/t/proj
 | Cache hit rate | `CH73.2%` | `cacheRead / (input + cacheRead + cacheWrite) × 100`, that is `R / (↑ + R)`. Cache writes count as misses, so a cache rebuild shows a low rate | ≥ 80% `success`; 50–79% `warning`; < 50% `error` |
 | Tokens per second | `30t/s` | Smoothed rate (exponential smoothing 0.5) from `message_end` timestamps of the last assistant message | `text` while active; `dim` when idling (> 10s since last message) |
 | Session cost | `$0.03` | Sum of `usage.cost.total` across messages | `warning`; hidden when zero or rounds to `$0.00` |
-| Context usage | `26.6%:70k/262k` | Live context from `getContextUsage()`: `percent%:tokens/window` | < 50% `success`; 50–79% `warning`; ≥ 80% `error` |
-| Context unknown | `?/262k` | Shown instead of context usage right after compaction, until the next LLM response | `dim` |
-| Usage window 5h | `5h x%` | Share of the subscription quota used in the rolling 5-hour window, e.g. `5h 43%`. Shown only when the provider/subscription exposes it | same as context pct: < 50% `success`; 50–79% `warning`; ≥ 80% `error` |
-| Usage window 7d | `7d x%` | Share of the subscription quota used in the rolling 7-day window, e.g. `7d 12%`. Shown only when the provider/subscription exposes it | same as context pct: < 50% `success`; 50–79% `warning`; ≥ 80% `error` |
+| Context usage | `26.6%:70k/262k` | Current context percentage and used tokens, followed by the window size | < 50% `success`, 50% to below 80% `warning`, 80% or above `error`. In Codex, the thresholds color `26.6%:70k` and `/262k` uses `brightBlack` (`#777777`). |
+| Context unknown | `?/262k` | Shows the window size when current context usage is unavailable | `dim` in Pi, `brightBlack` in Codex |
+| Usage window 5h | `10% 5h` | Share of the subscription quota used in the rolling 5-hour window, when available | The percentage uses the context usage thresholds. The `5h` label uses `brightBlack`. |
+| Usage window 7d | `19% 7d` | Share of the subscription quota used in the rolling 7-day window, when available | The percentage uses the context usage thresholds. The `7d` label uses `brightBlack`. |
 | Model | `<model>` | Model ID, e.g. `DeepSeek-V4-Flash` | `text` |
 | Thinking level | `• high` | Shown only when the model supports reasoning and thinking is not `off` | `dim` |
 
