@@ -3,7 +3,7 @@
 Personal settings for several coding agents, kept in one git repo and shared between workstations. Each tool has its own folder and installer. The root `install.sh` runs them: `./install.sh <agent>` sets up one agent, `./install.sh all` sets up every agent. Run `./install.sh --help` for details.
 
 | Agent | Folder | `./install.sh <agent>` runs |
-|---|---|---|
+| --- | --- | --- |
 | `claude` | [`claude/`](claude/README.md) | `claude/install.sh` with your options, for example `./install.sh claude --agents`. It also links the user rules as `~/.claude/CLAUDE.md`. |
 | `codex` | [`codex/`](codex/README.md) | `codex/install.sh`, then `rules/install.sh codex` |
 | `opencode` | `opencode/` | `opencode/install.sh`, then `rules/install.sh opencode` |
@@ -28,12 +28,76 @@ Work endpoints, provider names and other private settings live in a separate pri
 
 Shared parts: [`skills/`](skills/) (agent skills), [`patches/`](patches/) (patches for other repos), [`docs/`](docs/README.md) (ideas, plans, decisions). Palette and footer spec: [`customization.md`](customization.md). Rules for agents working in this repo are in [`AGENTS.md`](AGENTS.md).
 
+## Headroom
+
+Enable user service and set http proxy (proxy must be available to install service successfully)
+
+```shell
+headroom install apply --preset persistent-service --env "HEADROOM_HTTP_PROXY=http://localhost:8181" --env "HTTPS_PROXY=http://localhost:8181/" --providers manual --target claude --target codex --target opencode --no-telemetry
+```
+
+## Windows Terminal: make Ctrl+Enter send
+
+Windows Terminal sends `Ctrl+Enter` as plain `Enter`, so Claude Code can't tell them apart. A `sendInput` action makes it send `ESC[13;5u` (the extended-keys code for Ctrl+Enter) instead. Tested with Claude Code 2.1.289 under WSL, 2026-10-11.
+
+1. Open Windows Terminal's `settings.json`: `Ctrl+Shift+,` in Windows Terminal, or `%LOCALAPPDATA%\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json` (from WSL: `/mnt/c/Users/<user>/AppData/Local/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState/settings.json`).
+2. Back it up, e.g. as `settings.json.bak-<date>` next to it.
+3. Add one entry to the existing `actions` list and one to the existing `keybindings` list (create a list if it's missing; don't replace the other entries):
+
+    ```json
+    "actions": [
+        { "command": { "action": "sendInput", "input": "\u001b[13;5u" }, "id": "User.sendInput.CtrlEnterCsiU" },
+        …
+    ],
+    "keybindings": [
+        { "id": "User.sendInput.CtrlEnterCsiU", "keys": "ctrl+enter" },
+        …
+    ]
+    ```
+
+4. Save. Windows Terminal reloads the file by itself; if it shows a settings error, the JSON is broken: restore the backup.
+5. Run `exec zsh` (or `exec bash`) in open tabs so the shell binding from `claude/shell/claude.sh` loads.
+6. If you use PowerShell in Windows Terminal, add a PSReadLine handler to your PowerShell profile. Without it, PowerShell reads `ESC` as the Escape key (which clears the line) and inserts the rest, `[13;5u`, as text. Paste this script once into each PowerShell you use (PowerShell 7 and Windows PowerShell 5.1 have separate profiles). It creates the profile file if it is missing, appends the handler and loads it into the current session. Not tested yet.
+
+    ```powershell
+    if (-not (Test-Path $PROFILE)) { New-Item -ItemType File -Path $PROFILE -Force | Out-Null }
+    Add-Content -Path $PROFILE -Value @'
+
+    # Windows Terminal sends Ctrl+Enter as ESC[13;5u (for Claude Code); treat it as Enter here.
+    # sendInput writes the whole sequence at once, so a plain Escape press has nothing after it.
+    Set-PSReadLineKeyHandler -Key Escape -ScriptBlock {
+        $seq = ''
+        while ($seq.Length -lt 6 -and [Console]::KeyAvailable) {
+            $seq += [Console]::ReadKey($true).KeyChar
+        }
+        if ($seq -eq '[13;5u') {
+            [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine()
+        } else {
+            [Microsoft.PowerShell.PSConsoleReadLine]::RevertLine()
+            if ($seq) { [Microsoft.PowerShell.PSConsoleReadLine]::Insert($seq) }
+        }
+    }
+    '@
+    . $PROFILE
+    ```
+
+    If PowerShell says that running scripts is disabled, it can't load the profile: run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` first.
+7. Test: in Claude Code (with [`claude/keybindings.json`](claude/keybindings.json)), `Ctrl+Enter` sends and `Enter` inserts a new line; at a zsh, bash or PowerShell prompt, `Ctrl+Enter` runs the command like `Enter`; in PowerShell, `Escape` still clears the line.
+
+Notes:
+
+- The mapping applies to every Windows Terminal tab, and Windows Terminal has no per-profile key bindings. `claude/shell/claude.sh` binds the code to `accept-line` in zsh and bash, and the step 6 handler makes PowerShell accept the line, so there it acts as `Enter`. In PowerShell, `Ctrl+Enter` no longer inserts a line above.
+- The PowerShell handler replaces any Escape binding of your own. If the rest of the sequence arrives late, the line is cleared and `[13;5u` is inserted, as without the handler.
+- If a future Claude Code version stops reading `ESC[13;5u` as Ctrl+Enter, try the other common encoding, `\u001b[27;5;13~`, in the action (and in the `claude/shell/claude.sh` bindings).
+- To undo, restore the backup or delete the two entries. In PowerShell, run `notepad $PROFILE` and delete the handler block.
+- Without the mapping, `Ctrl+Enter` inserts a new line; `Ctrl+X Enter` sends.
+
 ## Pi
 
 The portable Pi agent settings live in [`pi/`](pi/):
 
 | Artifact | Purpose |
-|---|---|
+| --- | --- |
 | `pi/extensions/status-bar.ts` | Custom footer: colored line 1 (`user@host:path ⎇ branch`) with the palette from `customization.md`, the session name aligned right, token and tok/s metrics, context from `getContextUsage()`, extension statuses. |
 | `pi/extensions/titlebar-spinner.ts` | Spinner in the terminal tab title while the agent works. |
 | `pi/extensions/dump-prompt.ts` | Command `/dump-prompt [path]`: writes the current effective system prompt to a file and prints a summary. Without `path`, it writes `/tmp/pi-system-prompt.txt`. |

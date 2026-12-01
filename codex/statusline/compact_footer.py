@@ -7,6 +7,7 @@ from pathlib import Path
 import socket
 import subprocess
 import sys
+import time
 
 
 URI = "ui://compact-footer/footer"
@@ -24,30 +25,58 @@ TOOL = {
 }
 
 
-def short_tokens(count, whole=False):
-    for step, suffix in ((1_000_000, "M"), (1_000, "k")):
-        if count >= step:
-            if whole:
-                return f"{count // step}{suffix}"
-            return f"{count / step:.1f}".removesuffix(".0") + suffix
-    return str(count)
+def short_tokens(count):
+    if count < 1_000:
+        return str(count)
+    if count < 10_000:
+        return f"{count / 1_000:.1f}k"
+    if count < 1_000_000:
+        return f"{count / 1_000:.0f}k"
+    return f"{count / 1_000_000:.1f}M"
 
 
-GREEN = "green"
-BLUE = "blue"
 BRIGHT_BLUE = "#99AAFF"
+BRIGHT_GREEN = "#99FFAA"
+BRIGHT_RED = "#FF9999"
+DIM = "#949494"
+BULLET = "\u2022"
 EFFORT_COLORS = {
-    "low": "yellow", "medium": "green", "high": "#FF9999",
+    "low": "yellow", "medium": "green", "high": BRIGHT_RED,
     "xhigh": "red", "max": "red",
 }
+output_sample = None
 
 
-def usage_field(label, percent, suffix="", *, higher_is_better=False):
+def usage_field(text, percent, *, higher_is_better=False):
     if higher_is_better:
         color = "green" if percent >= 80 else "yellow" if percent >= 50 else "red"
     else:
         color = "red" if percent >= 80 else "yellow" if percent >= 50 else "green"
-    return colored(f"{label} {int(percent)}%{suffix}", color)
+    return colored(text, color)
+
+
+def output_rate(thread, tokens):
+    global output_sample
+    thread_id = thread.get("id")
+    if not thread_id:
+        output_sample = None
+        return None
+
+    now = time.monotonic()
+    active = thread.get("agent", {}).get("state") in {"thinking", "working", "waiting"}
+    rate = None
+    if output_sample and output_sample[0] == thread_id:
+        _, previous_tokens, sampled_at, was_active, previous_rate = output_sample
+        if tokens == previous_tokens and active == was_active:
+            return previous_rate
+        if was_active and tokens >= previous_tokens:
+            rate = previous_rate
+            if tokens > previous_tokens and now > sampled_at:
+                rate = (tokens - previous_tokens) / (now - sampled_at)
+
+    # shortcut: time between observed usage changes, replace with decode timing if available
+    output_sample = (thread_id, tokens, now, active, rate)
+    return rate
 
 
 def ponytail_field():
@@ -60,11 +89,8 @@ def ponytail_field():
     return None
 
 
-def colored(text, color, *, bold=False):
-    props = {"color": color}
-    if bold:
-        props["weight"] = "bold"
-    return {"type": "text", "props": props, "children": [text]}
+def colored(text, color):
+    return {"type": "text", "props": {"color": color}, "children": [text]}
 
 
 def workspace_git(cwd):
@@ -81,24 +107,38 @@ def workspace_git(cwd):
     return Path(cwd).name, ""
 
 
-def workspace_row(cwd, branch):
-    path = cwd
-    # shortcut: statusline state has no pane width, use the renderer's wrapping until it does
-    if len(HOST) + len(cwd) + len(branch) > 76:
-        path = f".../{Path(cwd).name}" if Path(cwd).name else cwd
-    fields = [colored(HOST, GREEN), ":", colored(path, BRIGHT_BLUE)]
+def workspace_row(cwd, branch, project):
+    path = Path(cwd)
+    if path.is_relative_to(Path.home()):
+        path = Path("~") / path.relative_to(Path.home())
+    display_path = str(path)
+    # shortcut: use a 60-column budget until Codex exposes the pane width
+    budget = 60 - len(HOST) - len(branch) - len(project) - 8
+    if len(display_path) > budget and len(path.parts) > 2:
+        display_path = str(Path(path.parts[0], *(part[0] for part in path.parts[1:-1]), path.name))
+        if len(display_path) > budget:
+            display_path = str(Path(path.parts[0], "..", path.name))
+    location = [colored(HOST, BRIGHT_GREEN), colored(":", DIM), colored(display_path, BRIGHT_BLUE)]
+    fields = [{"type": "row", "props": {"gap": 0}, "children": location}]
     if branch:
-        fields.append(colored(f"    {branch}", "#99FFAA"))
-    return {"type": "row", "props": {"gap": 0, "wrap": "wrap"}, "children": fields}
-
-
-def dotted_row(fields):
-    children = []
-    for field in fields:
-        if children:
-            children.append(colored("·", "white"))
-        children.append(field)
-    return {"type": "row", "props": {"gap": 1, "wrap": "wrap"}, "children": children}
+        git_fields = [colored(f"\uf1d3 \uf126 {branch}", BRIGHT_GREEN)]
+        try:
+            status = subprocess.run(
+                ["git", "-C", cwd, "status", "--porcelain"],
+                capture_output=True, timeout=0.2,
+                env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"},
+            )
+            if status.returncode == 0:
+                git_fields.append(colored("\u2717", BRIGHT_RED) if status.stdout else colored("\u2713", BRIGHT_GREEN))
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        fields.append({"type": "row", "props": {"gap": 1}, "children": git_fields})
+    if project:
+        project_field = colored(project, "blue")
+        if branch:
+            project_field = {"type": "row", "props": {"gap": 1}, "children": [colored(BULLET, DIM), project_field]}
+        fields.append(project_field)
+    return {"type": "row", "props": {"gap": 1, "wrap": "wrap"}, "children": fields}
 
 
 def render(state):
@@ -109,45 +149,65 @@ def render(state):
     model = thread.get("model", {})
     cwd = thread.get("workspace", {}).get("cwd")
     project, branch = workspace_git(cwd) if cwd else ("", "")
-    model_fields = []
-    if model_name := model.get("display_name"):
-        model_parts = [colored(model_name, "magenta", bold=True)]
-        if effort := model.get("reasoning_level"):
-            model_parts.append(colored(effort, EFFORT_COLORS.get(effort, "cyan"), bold=effort == "max"))
-        model_fields.append({"type": "row", "props": {"gap": 1}, "children": model_parts})
-    limits = []
+    fields = []
+    total = usage.get("total")
+    output_tokens = total["output_tokens"] if total is not None else 0
+    rate = output_rate(thread, output_tokens)
+    if total is not None:
+        input_tokens = total["total_input_tokens"]
+        cache_read = total["cache_read_input_tokens"]
+        # The total includes cache reads; up shows the rest, so CH = R / (up + R).
+        fields.extend([
+            f"\u2191{short_tokens(input_tokens - cache_read)}",
+            f"\u2193{short_tokens(output_tokens)}",
+            f"R{short_tokens(cache_read)}",
+        ])
+        if input_tokens > 0:
+            cache_hits = 100 * cache_read / input_tokens
+            fields.append(usage_field(f"CH{cache_hits:.1f}%", cache_hits, higher_is_better=True))
+        if rate is not None:
+            fields.append(colored(f"~{rate:.0f}t/s", DIM))
+    if (cost := usage.get("cost", {}).get("total_cost_usd")) is not None:
+        if (price := f"{cost:.2f}") != "0.00":
+            fields.append(colored(f"${price}", "yellow"))
+
+    used = context.get("used_tokens")
+    size = context.get("context_window_size")
     if (ctx_percent := context.get("used_percentage")) is not None:
-        used = context.get("used_tokens")
-        size = context.get("context_window_size")
-        counts = f"({short_tokens(used, whole=True)}/{short_tokens(size, whole=True)})" if used is not None and size else ""
-        limits.append(usage_field("ctx", ctx_percent, counts))
+        counts = f":{short_tokens(used)}/{short_tokens(size)}" if used is not None and size else ""
+        fields.append(usage_field(f"{ctx_percent:.1f}%{counts}", ctx_percent))
+    elif size:
+        fields.append(colored(f"?/{short_tokens(size)}", DIM))
 
     snapshots = state.get("account", {}).get("rate_limits", [])
     codex_limits = next((snapshot for snapshot in snapshots if snapshot.get("limit_id") == "codex"), {})
     windows = [codex_limits.get("primary_limit"), codex_limits.get("secondary_limit")]
     percentages = {window["window_minutes"]: window["used_percent"] for window in windows if window}
+    separate_usage = ctx_percent is not None or bool(size)
     for label, minutes in (("5h", 300), ("7d", 10080)):
         if (percent := percentages.get(minutes)) is not None:
-            limits.append(usage_field(label, percent))
+            field = usage_field(f"{label} {int(percent)}%", percent)
+            if separate_usage:
+                field = {"type": "row", "props": {"gap": 1}, "children": [colored(BULLET, DIM), field]}
+                separate_usage = False
+            fields.append(field)
 
-    tokens = []
-    if (total := usage.get("total")) is not None:
-        input_tokens = total["total_input_tokens"]
-        tokens.append(f"↑{short_tokens(input_tokens)} ↓{short_tokens(total['output_tokens'])}")
-        if input_tokens > 0:
-            cache_hits = 100 * total["cache_read_input_tokens"] / input_tokens
-            tokens.append(usage_field("CH", cache_hits, higher_is_better=True))
     if ponytail := ponytail_field():
-        model_fields.append(ponytail)
-    if project:
-        model_fields.append(colored(project, BLUE))
+        if fields:
+            ponytail = {"type": "row", "props": {"gap": 1}, "children": [colored(BULLET, DIM), ponytail]}
+        fields.append(ponytail)
+    if model_name := model.get("id") or model.get("display_name"):
+        model_parts = [colored(model_name, "magenta")]
+        if ponytail:
+            model_parts.insert(0, colored(BULLET, DIM))
+        if (effort := model.get("reasoning_level")) and effort not in {"off", "none"}:
+            model_parts.extend([colored(BULLET, DIM), colored(effort, EFFORT_COLORS.get(effort, "cyan"))])
+        fields.append({"type": "row", "props": {"gap": 1}, "children": model_parts})
     rows = []
     if cwd:
-        rows.append(workspace_row(cwd, branch))
-    if model_fields:
-        rows.append(dotted_row(model_fields))
-    if tokens or limits:
-        rows.append(dotted_row(tokens + limits))
+        rows.append(workspace_row(cwd, branch, project))
+    if fields:
+        rows.append({"type": "row", "props": {"gap": 1, "wrap": "wrap"}, "children": fields})
     if len(rows) < 2:
         return rows[0] if rows else None
     # Codex 0.171 exposes wrapping rows. A gap wider than the pane forces a new band.

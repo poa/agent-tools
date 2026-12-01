@@ -35,6 +35,20 @@ const keepAlivesAtom = atom({ plugin: 'usage-footer', key: 'keepAlives' } as con
 const pausedByAtom = atom({ plugin: 'usage-footer', key: 'pausedBy' } as const, null)
 const failuresAtom = atom({ plugin: 'usage-footer', key: 'failures' } as const, 0)
 const compactColdAtom = atom({ plugin: 'usage-footer', key: 'compactCold' } as const, false)
+// Tokens summed over every request this mod saw; $.session.usage() has no totals.
+const totalsAtom = atom({ plugin: 'usage-footer', key: 'totals' } as const, null)
+
+async function addTotals($: EngineInterface, u: Usage | null | undefined) {
+  if (!u) {
+    return
+  }
+  await update($, totalsAtom, t => ({
+    input_tokens: (t?.input_tokens ?? 0) + u.input_tokens,
+    output_tokens: (t?.output_tokens ?? 0) + u.output_tokens,
+    cache_read_input_tokens: (t?.cache_read_input_tokens ?? 0) + u.cache_read_input_tokens,
+    cache_creation_input_tokens: (t?.cache_creation_input_tokens ?? 0) + u.cache_creation_input_tokens,
+  }))
+}
 
 export type ContextDisplay = 'bar' | 'numbers' | 'off'
 
@@ -110,8 +124,11 @@ export function meter(usage: SessionUsage, kind: 'five_hour' | 'seven_day') {
 
 export const fiveHourUsed = (usage: SessionUsage) => meter(usage, 'five_hour').used
 
-// 312_456 -> 312k, 2_345 -> 2.3k, 40 -> 40
+// 11_340_000 -> 11.3M, 312_456 -> 312k, 2_345 -> 2.3k, 40 -> 40
 export function tokens(n: number): string {
+  if (n >= 1_000_000) {
+    return `${(n / 1_000_000).toFixed(1)}M`
+  }
   if (n >= 10_000) {
     return `${Math.round(n / 1000)}k`
   }
@@ -171,6 +188,21 @@ export type Segment = Part[]
 const BAR_CELLS = 10
 
 const byPercent = (percent: number) => (percent >= 80 ? 'red' : percent >= 50 ? 'yellow' : 'green')
+// For a figure where higher is better, such as the cache hit rate.
+const byPercentUp = (percent: number) => (percent >= 80 ? 'green' : percent >= 50 ? 'yellow' : 'red')
+
+// ↑ input written or uncached, ↓ output, R cache read, CH share of input read from the cache.
+export function totalsSegment(u: Usage): Segment | undefined {
+  const total = billedInput(u)
+  if (total === 0) {
+    return undefined
+  }
+  const hit = (100 * u.cache_read_input_tokens) / total
+  return [
+    { text: `↑${tokens(u.input_tokens + u.cache_creation_input_tokens)} ↓${tokens(u.output_tokens)} R${tokens(u.cache_read_input_tokens)} ` },
+    { text: `CH${hit.toFixed(1)}%`, color: byPercentUp(hit) },
+  ]
+}
 
 export function bar(percent: number): Segment {
   const filled = Math.min(BAR_CELLS, Math.max(0, Math.round((percent / 100) * BAR_CELLS)))
@@ -189,6 +221,7 @@ export function buildSegments(
   now: number,
   ttlMs = 60 * MINUTE_MS,
   show: { context?: ContextDisplay; fiveHour: boolean; week: boolean } = { fiveHour: true, week: true },
+  totals?: Usage,
 ): Segment[] {
   const segments: Segment[] = []
 
@@ -197,6 +230,10 @@ export function buildSegments(
   }
   if (effort) {
     segments.push([{ text: effort, color: 'cyan' }])
+  }
+  const t = totals && totalsSegment(totals)
+  if (t) {
+    segments.push(t)
   }
 
   const { tokens: used, window, percent } = usage.context
@@ -357,6 +394,7 @@ async function ping($: EngineInterface, settings: Settings, t: Tick) {
     reply = { isAnswered: false, reason: String(error) }
   }
   const outcome = pingOutcome(reply)
+  await addTotals($, reply.usage)
   const after = await $.session.usage()
   const cost = costNote(reply.usage, t.meterBefore, fiveHourUsed(after))
   await appendLog($, settings, logRecord('ping', t.now, reply.usage, after, { outcome }))
@@ -413,6 +451,7 @@ async function compact($: EngineInterface, settings: Settings, t: Tick, why: str
   await update($, lastRequestAtAtom, current => (current === t.lastRequestAt ? null : current))
   await update($, keepAlivesAtom, () => 0)
   const u = result.usage
+  await addTotals($, u)
   const after = await $.session.usage()
   const cost = costNote(u, t.meterBefore, fiveHourUsed(after))
   await appendLog(
@@ -481,6 +520,7 @@ export const register: Register = (on, options) => {
       $.ui.invalidate('ui.render')
     }
     const result = yield* next(e)
+    await addTotals($, result.usage)
     if (settings.logUsage && result.usage) {
       const extra = { agent: e.agentId !== undefined, model: result.usage.model }
       await appendLog($, settings, logRecord('request', startedAt, result.usage, await $.session.usage(), extra))
@@ -505,6 +545,7 @@ export const register: Register = (on, options) => {
     if (result.messages === undefined) {
       return result
     }
+    await addTotals($, result.usage)
     if (e.agentId === undefined && e.trigger !== 'precompute') {
       await update($, lastRequestAtAtom, () => null)
       $.ui.invalidate('ui.render')
@@ -528,6 +569,7 @@ export const register: Register = (on, options) => {
       now,
       settings.ttlMs,
       { context: settings.contextDisplay, fiveHour: settings.showFiveHour, week: settings.showWeek },
+      (await read($, totalsAtom)) ?? undefined,
     )
     const keepAlive = keepAliveSegment(settings, await planInput($, settings, now, usage), await read($, pausedByAtom))
     if (keepAlive) {

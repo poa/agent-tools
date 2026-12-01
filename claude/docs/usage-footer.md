@@ -2,7 +2,7 @@
 
 A Claude Code mod (plugin function hooks) that:
 
-1. Draws a colored usage footer under the prompt box: model, effort, context bar, 5-hour and 7-day limits, and a prompt-cache countdown.
+1. Draws a colored usage footer under the prompt box: model, effort, session token totals and cache hit rate, context bar, 5-hour and 7-day limits, and a prompt-cache countdown.
 2. Keeps the prompt cache warm while you are idle during work hours, so the next message doesn't have to process the whole conversation again.
 3. Compacts an idle session after work hours (or after a few idle pings), just before the cache would expire, so a session left open overnight stays cheap to resume.
 
@@ -18,13 +18,14 @@ It comes with a status line script (`statusline-command.sh` in this repo) that s
 ### Footer (under the prompt box, next to the mode indicator)
 
 ```
-Opus 5.5 · xhigh · ▰▰▰▱▱▱▱▱▱▱ · 5h 30% · 7d 12% · cache 42m · keep-alive ×2/3 →20:00
+Opus 5.5 · xhigh · ↑11.4M ↓136k R31.2M CH73.2% · ▰▰▰▱▱▱▱▱▱▱ · 5h 30% · 7d 12% · cache 42m · keep-alive ×2/3 →20:00
 ```
 
 | Segment | Meaning | Colors |
 |---|---|---|
 | `Opus 5.5` | Current model | magenta, bold |
 | `xhigh` | Effort of the last main-thread request. Before the first one, the configured level: `modelSettings.<model>.effortLevel`, else `effortLevel` | cyan |
+| `↑11.4M ↓136k R31.2M CH73.2%` | Tokens summed over every request the mod saw in this session (subagents, pings and compactions included): `↑` input written to the cache or uncached, `↓` output, `R` read from the cache, `CH` cache reads as a share of all input. Counted by the mod, so a resumed session may start again from 0 | `CH`: red < 50 %, yellow 50–79 %, green ≥ 80 % |
 | `▰▰▰▱▱▱▱▱▱▱` | Context window used, 10 cells. With `contextDisplay` `numbers` it is the tokens and the window instead, like `250k/1M` | green < 50 %, yellow 50–79 %, red ≥ 80 % |
 | `5h 30%` | 5-hour rate limit used (`showFiveHour`) | same thresholds |
 | `7d 12%` | 7-day rate limit used (`showWeek`) | same thresholds |

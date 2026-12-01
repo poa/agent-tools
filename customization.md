@@ -81,15 +81,15 @@ Path should be compacted if not enough room for full path. Sample: `~/p/t/t/proj
 **Second row: metrics and model info**
 
 ```
-↑11M ↓136k R31M CH73.2% 30t/s $0.03 26.6%:70k/262k                          <model> • <effort>
+↑11.4M ↓136k R31.2M CH73.2% 30t/s $0.03 26.6%:70k/262k                          <model> • <effort>
 ```
 
 | Metric | Display | Description | Color rule |
 | --- | --- | --- | --- |
-| Cumulative input tokens | `↑11M` | Total input tokens across all messages in the session, via `usage.input` | `text` (always) |
+| Cumulative input tokens | `↑11.4M` | Input tokens not read from the cache (uncached + written to the cache) across all messages in the session, via `usage.input + usage.cacheWrite` | `text` (always) |
 | Cumulative output tokens | `↓136k` | Total output tokens across all messages, via `usage.output` | `text` (always) |
-| Cache read tokens | `R31M` | Cumulative cache-read tokens, via `usage.cacheRead` | `text` (always) |
-| Cache hit rate | `CH73.2%` | `(cacheRead + cacheWrite) / (input + cacheRead + cacheWrite) × 100` | ≥ 80% `success`; 50–79% `warning`; < 50% `error` |
+| Cache read tokens | `R31.2M` | Cumulative cache-read tokens, via `usage.cacheRead` | `text` (always) |
+| Cache hit rate | `CH73.2%` | `cacheRead / (input + cacheRead + cacheWrite) × 100`, that is `R / (↑ + R)`. Cache writes count as misses, so a cache rebuild shows a low rate | ≥ 80% `success`; 50–79% `warning`; < 50% `error` |
 | Tokens per second | `30t/s` | Smoothed rate (exponential smoothing 0.5) from `message_end` timestamps of the last assistant message | `text` while active; `dim` when idling (> 10s since last message) |
 | Session cost | `$0.03` | Sum of `usage.cost.total` across messages | `warning`; hidden when zero or rounds to `$0.00` |
 | Context usage | `26.6%:70k/262k` | Live context from `getContextUsage()`: `percent%:tokens/window` | < 50% `success`; 50–79% `warning`; ≥ 80% `error` |
@@ -99,7 +99,7 @@ Path should be compacted if not enough room for full path. Sample: `~/p/t/t/proj
 | Model | `<model>` | Model ID, e.g. `DeepSeek-V4-Flash` | `text` |
 | Thinking level | `• high` | Shown only when the model supports reasoning and thinking is not `off` | `dim` |
 
-Token counting (`formatTokens`): `< 1k` raw number; `< 10k` one decimal + `k`; `< 1M` rounded + `k`; `< 10M` one decimal + `M`; else rounded + `M`.
+Token counting (`formatTokens`): `< 1k` raw number; `< 10k` one decimal + `k`; `< 1M` rounded + `k`; from `1M` one decimal + `M`. Percentages (`CH`, context) have one decimal.
 
 **Legend for color tokens used above**
 

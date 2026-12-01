@@ -1,5 +1,10 @@
 # 2026-11-27 Rule ideas
 
+## cli tools
+
+Установил в систему тулзы rg, jq, yq, sd, fd и ast-grep, и прописал в рулы использовать их + fallback к другим, если что-то из этого не найдено или не работает
+
+
 ---
 ## Context budget rules
 
@@ -94,3 +99,13 @@ Retries
 - **Pointer**: Always respect `.workflow/active.json`. If it exists, you are in that workflow.
 - **Domains**: CLI hats (`pi --research`, `pi --rpiv`) determine your loaded context. Do not try to auto-route or infer directories; trust the boundaries.
 - **Git Hygiene**: NEVER force-add (`git add -f`) or commit files under `.workflow/` or ignored state directories. `.workflow` state is local-only.
+
+---
+## Answer length
+
+These rules apply to your answer, not to the document you write.
+
+- Do not restate the task, the plan or the file content. Report only results: what changed, what failed, what is open.
+- Do not narrate your steps or tool calls.
+- One line per item. No preamble, no closing summary, no offers of further help.
+- Keep every condition, number, uncertainty and refusal reason. Brevity never removes them.

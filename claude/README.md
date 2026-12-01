@@ -87,7 +87,7 @@ Defaults are from memory of Claude Code 2.1.x, not generated from the app: `/key
 | --- | --- | --- |
 | `Enter` | Send | New line |
 | `Shift+Enter` | New line, in terminals that report it | New line, set explicitly |
-| `Ctrl+Enter` | Unbound | Send (needs the Windows Terminal mapping below) |
+| `Ctrl+Enter` | Unbound | Send (needs the [Windows Terminal mapping](../README.md#windows-terminal-make-ctrlenter-send)) |
 | `Ctrl+X Enter` | Send (queue) | - |
 | `Space` | Hold to talk | Plain space |
 | `Alt+V` | Unbound | Push to talk |
@@ -134,31 +134,7 @@ Defaults are from memory of Claude Code 2.1.x, not generated from the app: `/key
 
 ### Windows Terminal: make Ctrl+Enter send
 
-Windows Terminal sends `Ctrl+Enter` as plain `Enter`, so Claude Code can't tell them apart. A `sendInput` action makes it send `ESC[13;5u` (the extended-keys code for Ctrl+Enter) instead. Tested with Claude Code 2.1.289 under WSL, 2026-10-11.
-
-1. Open Windows Terminal's `settings.json`: `Ctrl+Shift+,` in Windows Terminal, or `%LOCALAPPDATA%\Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json` (from WSL: `/mnt/c/Users/<user>/AppData/Local/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState/settings.json`).
-2. Back it up, e.g. as `settings.json.bak-<date>` next to it.
-3. Add one entry to the existing `actions` list and one to the existing `keybindings` list (create a list if it's missing; don't replace the other entries):
-    ```json
-    "actions": [
-        { "command": { "action": "sendInput", "input": "\u001b[13;5u" }, "id": "User.sendInput.CtrlEnterCsiU" },
-        …
-    ],
-    "keybindings": [
-        { "id": "User.sendInput.CtrlEnterCsiU", "keys": "ctrl+enter" },
-        …
-    ]
-    ```
-4. Save. Windows Terminal reloads the file by itself; if it shows a settings error, the JSON is broken: restore the backup.
-5. Run `exec zsh` (or `exec bash`) in open tabs so the shell binding from `shell/claude.sh` loads.
-6. Test: in Claude Code, `Ctrl+Enter` sends and `Enter` inserts a new line; at a zsh or bash prompt, `Ctrl+Enter` runs the command like `Enter`.
-
-Notes:
-
-- The mapping applies to every Windows Terminal tab. `shell/claude.sh` binds the code to `accept-line` in zsh and bash, so there it acts as `Enter`. In PowerShell, `Ctrl+Enter` no longer inserts a line above.
-- If a future Claude Code version stops reading `ESC[13;5u` as Ctrl+Enter, try the other common encoding, `\u001b[27;5;13~`, in the action (and in the `shell/claude.sh` bindings).
-- To undo, restore the backup or delete the two entries.
-- Without the mapping, `Ctrl+Enter` inserts a new line; `Ctrl+X Enter` sends.
+See [`README.md`](../README.md#windows-terminal-make-ctrlenter-send) at the repo root.
 
 ## Install options
 
@@ -177,7 +153,7 @@ The model split (Opus plans, Sonnet implements) isn't an option, because Claude 
 2. Clone the agent-tools repo anywhere, for example to `~/git/agent-tools`.
 3. Run `claude/install.sh` from the clone, with the options you want (see "Install options"). If it reports `DRIFT`, the machine already has a different `~/.claude/CLAUDE.md` or `keybindings.json`: merge it into the repo, delete the original and run the script again.
 4. Add the `env` variables listed in "Current split" to `~/.claude/settings.json` (see "Env block sample"), copying the values from another machine and adjusting the proxy. If you want Remote Control, run `install.sh --remote-control` instead of adding `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`. Don't add `CLAUDE_CODE_PLUGIN_DIRS` or `statusLine` there.
-5. On Windows, add the Windows Terminal mapping from "Keys".
+5. On Windows, add the [Windows Terminal mapping](../README.md#windows-terminal-make-ctrlenter-send).
 6. Open a new terminal (or run `exec zsh` or `exec bash`) and start `claude`. Check with `whence -v claude` (zsh) or `type claude` (bash): it must show a shell function.
 
 ### Windows (Git Bash)

@@ -1,7 +1,7 @@
 /**
  * Custom Status Bar Extension
  * Two-line footer:
- *   user@host:cwd  ⎇ branch
+ *   user@host:cwd  ⎇ branch            time: 23m, done: 16:26  session
  *   ↑in ↓out RcacheRead CH% t/s ctx%:used/window    model • thinking
  * ctx % colored: green 0-49, yellow 50-79, red 80-100
  * CH % colored:  green 80-100, yellow 50-79, red 0-49
@@ -35,8 +35,7 @@ function formatTokens(count: number) {
 	if (count < 1000) return `${count}`;
 	if (count < 10000) return `${(count / 1000).toFixed(1)}k`;
 	if (count < 1000000) return `${Math.round(count / 1000)}k`;
-	if (count < 10000000) return `${(count / 1000000).toFixed(1)}M`;
-	return `${Math.round(count / 1000000)}M`;
+	return `${(count / 1000000).toFixed(1)}M`;
 }
 
 function ctxColor(pct: number) {
@@ -92,7 +91,35 @@ const state = {
 	lastMsgTime: 0, // ms epoch of last completed assistant message
 	lastOutput: 0, // output tokens of last assistant message
 	tps: 0, // smoothed tokens/second
+	startTime: 0, // ms epoch of the current task (agent_start)
+	doneTime: 0, // ms epoch when the task settled (agent_settled)
+	tui: null as any, // set by the footer factory, used to re-render on task end
 };
+
+function pad2(n: number) {
+	return String(n).padStart(2, "0");
+}
+
+// "time: 23m" / "time: 1h5m" (hour omitted when zero; minute granularity)
+function formatDuration(ms: number) {
+	const mins = Math.max(0, Math.floor(ms / 60000));
+	const h = Math.floor(mins / 60);
+	const m = mins % 60;
+	return h > 0 ? `time: ${h}h${m}m` : `time: ${m}m`;
+}
+
+// 24h clock, e.g. "done: 16:26"
+function formatDoneClock(ts: number) {
+	const d = new Date(ts);
+	return `done: ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+function buildTiming(theme: any) {
+	if (!state.startTime) return "";
+	const end = state.doneTime || Date.now();
+	const timing = `${formatDuration(end - state.startTime)}` + (state.doneTime ? `, ${formatDoneClock(state.doneTime)}` : "");
+	return theme.fg("dim", timing);
+}
 
 export default function (pi: ExtensionAPI) {
 	function totals(ctx: ExtensionContext) {
@@ -134,6 +161,7 @@ export default function (pi: ExtensionAPI) {
 	function enable(ctx: ExtensionContext) {
 		state.enabled = true;
 		ctx.ui.setFooter((tui, theme, footerData) => {
+			state.tui = tui;
 			const unsub = footerData.onBranchChange(() => tui.requestRender());
 			return {
 				dispose: unsub,
@@ -155,11 +183,15 @@ export default function (pi: ExtensionAPI) {
 					const user = os.userInfo().username || "user";
 					const host = os.hostname();
 					// room left for the path on row 1 = width minus fixed parts
-					// (user@host, ':', branch, right-aligned session name)
-					const sessionName0 = ctx.sessionManager.getSessionName();
-					const sessionHide0 = sessionName0 ? `  ${sessionName0}` : "";
+					// (right block = timing + session name, the 'user@host:', branch)
+					const timingStr = buildTiming(theme);
+					const sessionName = ctx.sessionManager.getSessionName();
+					const sessionStr = sessionName
+						? `  ${theme.fg("accent", sessionName)}`
+						: "";
+					const right1 = (timingStr ? `  ${timingStr}` : "") + sessionStr;
 					const fixed1 = `${user}@${host}:` + (branch ? `  ⎇ ${branch}` : "");
-					const pathWidth = Math.max(4, width - visibleWidth(fixed1) - visibleWidth(sessionHide0) - 1);
+					const pathWidth = Math.max(4, width - visibleWidth(fixed1) - visibleWidth(right1) - 1);
 					const path1 = shortenPath(process.cwd(), os.homedir(), pathWidth);
 					let line1 =
 						rgb(theme, GREEN.user, `${user}@${host}`) +
@@ -168,26 +200,22 @@ export default function (pi: ExtensionAPI) {
 					const branchSuffix = branch
 						? `  ${rgb(theme, GREEN.branch, "⎇")} ${rgb(theme, GREEN.branch, branch)}`
 						: "";
-					// right-align the session name (colored) on row 1
-					const sessionName = ctx.sessionManager.getSessionName();
-					const sessionStr = sessionName
-						? `  ${theme.fg("accent", sessionName)}`
-						: "";
+					// right-align the timing (before the session name) and the
+					// session name on row 1
 					const left1 = truncateToWidth(
 						line1 + branchSuffix,
-						Math.max(20, width - visibleWidth(sessionStr)),
+						Math.max(20, width - visibleWidth(right1)),
 						theme.fg("dim", "...")
 					);
 					const pad1 = " ".repeat(
-						Math.max(0, width - visibleWidth(left1) - visibleWidth(sessionStr))
+						Math.max(0, width - visibleWidth(left1) - visibleWidth(right1))
 					);
-					line1 = left1 + pad1 + sessionStr;
+					line1 = left1 + pad1 + right1;
 
 					// ---- Line 2: stats ----
-					const cacheHit =
-						input + cacheRead + cacheWrite > 0
-							? ((cacheRead + cacheWrite) / (input + cacheRead + cacheWrite)) * 100
-							: 0;
+					// ↑ is all input not read from the cache (uncached + written), so CH = R / (↑ + R).
+					const fresh = input + cacheWrite;
+					const cacheHit = fresh + cacheRead > 0 ? (cacheRead / (fresh + cacheRead)) * 100 : 0;
 
 					const ctxUsage = ctx.getContextUsage();
 					const window = ctxUsage?.contextWindow ?? ctx.model?.contextWindow ?? 128000;
@@ -195,7 +223,7 @@ export default function (pi: ExtensionAPI) {
 					const ctxPct = ctxUsage?.percent !== null && ctxUsage?.percent !== undefined ? ctxUsage.percent : null;
 
 					const parts: string[] = [];
-					if (input) parts.push(theme.fg("text", `↑${formatTokens(input)}`));
+					if (fresh) parts.push(theme.fg("text", `↑${formatTokens(fresh)}`));
 					if (output) parts.push(theme.fg("text", `↓${formatTokens(output)}`));
 					if (cacheRead) parts.push(theme.fg("text", `R${formatTokens(cacheRead)}`));
 					if (cacheRead || cacheWrite)
@@ -250,5 +278,18 @@ export default function (pi: ExtensionAPI) {
 
 	pi.on("session_start", async (_event, ctx) => {
 		if (!state.enabled) enable(ctx);
+	});
+
+	pi.on("agent_start", async () => {
+		if (!state.enabled) return;
+		state.startTime = Date.now();
+		state.doneTime = 0;
+		state.tui?.requestRender();
+	});
+
+	pi.on("agent_settled", async () => {
+		if (!state.enabled) return;
+		state.doneTime = Date.now();
+		state.tui?.requestRender();
 	});
 }

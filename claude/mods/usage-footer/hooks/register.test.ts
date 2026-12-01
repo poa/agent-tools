@@ -2,7 +2,7 @@ import { describe, expect, mock, test } from 'claude-code/testing'
 import type { Engine, MockClock } from 'claude-code/testing'
 import type { On, RenderElement, SessionUsage } from 'claude-code'
 
-import { bar, buildSegments, configuredEffort, costNote, modelName, tokens, windowSize } from './register'
+import { bar, buildSegments, configuredEffort, costNote, modelName, tokens, totalsSegment, windowSize } from './register'
 import type { Segment } from './register'
 
 const usage: SessionUsage = {
@@ -82,13 +82,25 @@ describe('buildSegments', () => {
     expect(buildSegments(usage, undefined, undefined, 0, 61 * 60_000).at(-1)).toEqual([{ text: 'cache cold', color: 'red' }])
   })
 
+  test('token totals after effort, before context; CH green from 80%, yellow from 50%, red below', async () => {
+    const u = { input_tokens: 1_000_000, output_tokens: 136_000, cache_read_input_tokens: 31_000_000, cache_creation_input_tokens: 10_000_000 }
+    const s = buildSegments(usage, 'Opus 5.5', 'medium', undefined, 0, undefined, { fiveHour: false, week: false }, u)
+    expect(s.map(text)).toEqual(['Opus 5.5', 'medium', '↑11.0M ↓136k R31.0M CH73.8%', '▰▰▰▱▱▱▱▱▱▱'])
+    expect(s[2]?.[1]?.color).toBe('yellow')
+    const hit = (read: number) => totalsSegment({ input_tokens: 100 - read, output_tokens: 0, cache_read_input_tokens: read, cache_creation_input_tokens: 0 })?.[1]?.color
+    expect([hit(49), hit(50), hit(79), hit(80)]).toEqual(['red', 'yellow', 'yellow', 'green'])
+    expect(totalsSegment({ input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 })).toBeUndefined()
+  })
+
   test('nothing to show before any response and without a model', async () => {
     expect(buildSegments({ startedAt: 0, context: { window: 1_000_000 }, rateLimits: [] }, undefined, undefined, undefined, 0)).toEqual([])
   })
 })
 
 describe('log line figures', () => {
-  test('tokens: k above 1000, one decimal below 10k', async () => {
+  test('tokens: k above 1000, one decimal below 10k; M with one decimal', async () => {
+    expect(tokens(11_340_000)).toBe('11.3M')
+    expect(tokens(1_000_000)).toBe('1.0M')
     expect(tokens(312_456)).toBe('312k')
     expect(tokens(2_345)).toBe('2.3k')
     expect(tokens(40)).toBe('40')
