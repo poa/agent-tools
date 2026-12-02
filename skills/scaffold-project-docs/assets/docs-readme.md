@@ -6,7 +6,7 @@ component documentation remain with their owners.
 
 | Path | Holds | File name |
 |---|---|---|
-| `ideas/` | Open ideas, questions, and observations, one per file. | `<slug>.md` |
+| `ideas/` | Open ideas, questions, and observations, one per file. | `YYYY-MM-DD-<slug>.md` |
 | `ideas/archive/` | Completed or dropped ideas. | Same name, moved. |
 | `plans/` | Unfinished plans: draft, approved, or in progress. Include context, steps, and verification. | `YYYY-MM-DD-<slug>.md` for new plans. |
 | `plans/archive/` | Finished or dropped plans, kept as a record. | Same name, moved. |
