@@ -80,7 +80,7 @@ Path should be compacted if not enough room for full path. Sample: `~/p/t/t/proj
 
 **Second row: metrics and model info**
 
-```
+```plain
 ↑11.4M ↓136k R31.2M CH73.2% 30t/s $0.03 26.6%:70k/262k • 10% 5h 19% 7d <model> • <effort>
 ```
 
