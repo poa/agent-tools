@@ -8,6 +8,7 @@
     "npm:@raquezha/nodesign",
     "npm:@raquezha/noheadroom"
   ],
+  "extensions": ["~/.pi/agent/extensions-ext"],
   "noleaks": true,
   "hideThinkingBlock": true,
   "collapseChangelog": true,
