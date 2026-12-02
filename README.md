@@ -24,13 +24,13 @@ Work endpoints, provider names and other private settings live in a separate pri
 - **Pi:** `~/.pi/agent/settings.json` is merged from `pi/settings.json` and the private `pi/settings.json` (provider, default model). It is a regular file because Pi writes to it and the nothing bootstrap copies over it: run `./install.sh pi` again after the bootstrap. The private `pi/models.json` and `pi/mcp.json` are linked: Pi only reads them.
 - **Claude Code:** the public `claude/settings.json` (privacy flags, status line, theme, the enabled plugins and their marketplaces) is passed with `--settings` and wins over everything. The private `claude/settings.json` (`autoMode`, which names work repos) is merged into `~/.claude/settings.json`. A plugin enabled in the public file can't be turned off with `/plugin`: remove it from `claude/settings.json`.
 - **OpenCode:** it loads `opencode.json`, then `opencode.jsonc` on top. `~/.config/opencode/opencode.json` is merged from `opencode/opencode.json` (permissions, compaction, public plugins) and the private `opencode/opencode.json` (username, models, agents, provider, a local plugin). `opencode.jsonc` stays machine-only, for keys with literal tokens (`mcp`, `indexing`). A key there overrides the repo layers. `opencode/cli.json` (TUI settings) is linked.
-- **Codex:** the private `codex/custom.config.toml` is appended to the generated `custom.config.toml`. It may only add new tables, such as `[mcp_servers.<name>]`. The installer rejects top-level keys and duplicates. The private repo has no Codex file yet.
+- **Codex:** no merge. The private `codex/config.toml` is a backup copy of `~/.codex/config.toml`, saved with `bash codex/install.sh --backup`. An install restores it only when the machine has no `config.toml`. See [`codex/README.md`](codex/README.md#install).
 
-The merge goes one way: an edit you make in a live config does not reach the repo. To find such edits and to preview an install, run `./install.sh --diff [<agent>...]`. It changes nothing.
+The merge goes one way: an edit you make in a live config does not reach the repo. To find such edits and to preview an install, run `./install.sh --diff [<agent>...]` (short: `-d`). It changes nothing.
 - For a merged JSON file, it prints each live key that no layer has (`live-only`), each live key that a layer sets to another value (`differs`), and each layer key the live file lacks (`repo-only`). The next install overwrites a `differs` value and adds a `repo-only` key. For Claude Code, the public `claude/settings.json` is never written into the live file: it counts only for `live-only` and `differs`, and its value already wins at runtime.
-- For Codex, it prints a diff of the generated profile, with the live lines as `+`.
+- For Codex, it prints a diff of the private backup and the live `config.toml`, with the live lines as `+`. Save them with `bash codex/install.sh --backup`.
 
-An install prints each live value it overwrites (`overwrote` lines for JSON, a diff for the Codex profile) and keeps the previous file as `.bak`. Each new install replaces that `.bak`.
+An install prints each live JSON value it overwrites (`overwrote` lines) and keeps the previous file as `.bak`. Each new install replaces that `.bak`. A Codex install never overwrites the live `config.toml`.
 
 Copy each change you want to keep into the public or the private layer, then run `./install.sh <agent>`. Linked files (rules, keybindings, Pi extensions, OpenCode `cli.json`) need no sync: you edit the repo file directly.
 

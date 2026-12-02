@@ -28,8 +28,8 @@ merge_settings() {
   bash "$REPO_DIR/lib/merge-json.sh" "$@" "$AGENT_DIR/settings.json" packages \
     "$REPO_DIR/pi/settings.json" ${PRIVATE_DIR:+"$PRIVATE_DIR/pi/settings.json"}
 }
-# --diff: show settings.json keys that differ from the repo layers, change nothing
-if [[ ${1:-} == --diff ]]; then merge_settings --diff; exit; fi
+# -d, --diff: show settings.json keys that differ from the repo layers, change nothing
+if [[ ${1:-} == -d || ${1:-} == --diff ]]; then merge_settings --diff; exit; fi
 
 mkdir -p "$EXT_DIR"
 

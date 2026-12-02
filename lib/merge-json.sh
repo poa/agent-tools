@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# merge-json.sh [--diff [--ref <file>]...] <target> <array key> <layer>...
+# merge-json.sh [-d|--diff [--ref <file>]...] <target> <array key> <layer>...
 # Writes <target> as: its current content, then each layer on top (later layers win, objects merge deeply).
 # The array under <array key> is joined across all of them in order, without duplicates; "-" for none.
 # Writes only when the result differs, keeps the old file as <target>.bak, and prints each live value it overwrote.
@@ -15,10 +15,10 @@ set -euo pipefail
 case $OSTYPE in msys* | cygwin*) jq() { command jq "$@" | tr -d '\r'; return "${PIPESTATUS[0]}"; } ;; esac
 
 diff=0 refs=()
-while [[ ${1:-} == --diff || ${1:-} == --ref ]]; do
-  if [[ $1 == --diff ]]; then diff=1; shift; else [[ -f ${2:-} ]] && refs+=("$2"); shift 2; fi
+while [[ ${1:-} == -d || ${1:-} == --diff || ${1:-} == --ref ]]; do
+  if [[ $1 == -d || $1 == --diff ]]; then diff=1; shift; else [[ -f ${2:-} ]] && refs+=("$2"); shift 2; fi
 done
-[[ $# -ge 3 ]] || { echo "Usage: merge-json.sh [--diff [--ref <file>]...] <target> <array key|-> <layer>..." >&2; exit 2; }
+[[ $# -ge 3 ]] || { echo "Usage: merge-json.sh [-d|--diff [--ref <file>]...] <target> <array key|-> <layer>..." >&2; exit 2; }
 command -v jq >/dev/null || { echo "jq is needed to write $1" >&2; exit 1; }
 target=$1 key=$2
 shift 2

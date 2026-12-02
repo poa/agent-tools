@@ -7,7 +7,7 @@ usage() {
   cat <<'EOF'
 Usage: install.sh <agent> [options]
        install.sh all
-       install.sh --diff [<agent>...]
+       install.sh -d|--diff [<agent>...]
        install.sh external-skills [--dry-run] [--project <dir>] [<owner/repo>...]
 
 Agents:
@@ -22,9 +22,10 @@ Agents:
 --diff changes nothing. For each agent (default: all), it compares the
 live config with the repo layers. Merged JSON keys: live-only (copy it
 back by hand), differs (the next install overwrites the live value),
-repo-only (the next install adds it). The Codex profile: a diff, with
-the live lines as +. An install prints each live value it overwrites
-and keeps the previous file as .bak.
+repo-only (the next install adds it). Codex config.toml: a diff of the
+private backup and the live file, with the live lines as +; save it
+with codex/install.sh --backup. An install prints each live JSON value
+it overwrites and keeps the previous file as .bak.
 
 Each agent also gets the repo skills (skills/*/) linked into its
 skills folder. Re-run after you add or remove a skill.
@@ -68,13 +69,13 @@ link_docs() {
 
 case ${1:-} in
   -h | --help) usage; exit 0 ;;
-  --diff)
+  -d | --diff)
     shift
     [[ $# -gt 0 ]] || set -- claude codex opencode pi
     rc=0
     for agent; do
       case $agent in claude | codex | opencode | pi) ;; *) usage >&2; exit 2 ;; esac
-      echo "== $agent"
+      echo "=== $agent"
       bash "$root/$agent/install.sh" --diff || rc=1
     done
     exit $rc

@@ -18,9 +18,9 @@ if [[ -d $PRIVATE_DIR ]]; then PRIVATE_DIR="$(cd "$PRIVATE_DIR" && pwd)"; else P
 
 if [[ ! -d $CONFIG_DIR ]]; then echo "skipped: $CONFIG_DIR does not exist"; exit 0; fi
 
-# --diff: only print the opencode.json keys that differ from the repo layers (see lib/merge-json.sh)
+# -d, --diff: only print the opencode.json keys that differ from the repo layers (see lib/merge-json.sh)
 diff=()
-[[ ${1:-} != --diff ]] || diff=(--diff)
+[[ ${1:-} != -d && ${1:-} != --diff ]] || diff=(--diff)
 bash "$REPO_DIR/lib/merge-json.sh" "${diff[@]}" "$CONFIG_DIR/opencode.json" plugins \
   "$REPO_DIR/opencode/opencode.json" ${PRIVATE_DIR:+"$PRIVATE_DIR/opencode/opencode.json"}
 [[ ${#diff[@]} = 0 ]] || exit 0

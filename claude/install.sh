@@ -41,7 +41,7 @@ gets none of the optional parts.
                 set the DISABLE_* flags it implied one by one
   --no-remote-control
                 Set CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC again
-  --diff        Change nothing. Print the ~/.claude/settings.json
+  -d, --diff    Change nothing. Print the ~/.claude/settings.json
                 keys that settings.json and the private layer do
                 not have (live-only) or set to another value
                 (differs: the repo value wins), and the private
@@ -60,7 +60,7 @@ for arg; do
     --no-agents) agents=off ;;
     --remote-control) remote=on ;;
     --no-remote-control) remote=off ;;
-    --diff) diff=1 ;;
+    -d | --diff) diff=1 ;;
     -h | --help) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
   esac

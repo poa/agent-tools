@@ -1,33 +1,35 @@
 # Codex
 
-Portable personal settings for the Codex CLI, modeled on the split between shared and machine-local settings in [`claude/`](../claude/README.md).
+Personal settings for the Codex CLI. Codex reads only `$CODEX_HOME/config.toml` (default `~/.codex/config.toml`), so plain `codex` gets every setting, also when another agent starts it. The repo keeps a backup copy of that file in the private repo, plus the footer source.
 
 ## Install
 
-On Linux or WSL, install Bash, Codex CLI, Python 3 (for the footer) and Git. This setup was developed for Codex CLI 0.171.0.
+On Linux or WSL, install Bash, Codex CLI, Python 3 (for the footer) and Git. This setup was developed for Codex CLI 0.172.0.
 
 ```sh
-bash codex/install.sh
-codex -p custom
+bash codex/install.sh            # restore the backup when the machine has no config.toml
+bash codex/install.sh -b         # --backup: save the live config.toml to the private repo
+bash codex/install.sh -d         # --diff: show what changed since the last backup (live lines are +)
 ```
 
-Run these commands from the repo root. The installer generates `custom.config.toml` in `$CODEX_HOME` (default `~/.codex`) from the repo template of the same name, with this machine's paths in place of `@FOOTER@` and `@CODEX_HOME@`. On the first run it renames an old generated `poa.config.toml` to `poa.config.toml.bak`. Codex layers it over the machine's `config.toml`. Sign in through Codex on each machine. The branch icons use a Nerd Font.
+Run these commands from the repo root. The backup is `codex/config.toml` in the private repo (see [Private configs](../README.md#private-configs)): it holds work project paths, so it never goes in this public repo. It is a copy, not a link, because Codex writes to `config.toml` itself (project trust, hook approvals, plugin state).
+
+The installer never overwrites an existing `config.toml`. When the live file differs from the backup, it says so: run `--diff`, then `--backup` and commit in the private repo. The backup stores this checkout's path as `@AGENT_TOOLS@` and the home folder as `@HOME@`, and a restore puts this machine's paths back. Sign in through Codex on each machine: credentials are not backed up. The branch icons use a Nerd Font.
+
+The first run renames the profile that an earlier version generated, `custom.config.toml`, to `.bak`: `codex -p custom` no longer works.
 
 ## Marketplaces and plugins
 
-Run `bash codex/install-extras.sh` to register the GreenPT, Supermatt, Agent Skills, and Ponytail marketplaces and install the two enabled plugins, Supermatt and Ponytail. This step needs network access. Codex stores the registrations and installations in the active `$CODEX_HOME`, so they also apply when you launch without `-p custom`.
+Run `bash codex/install-extras.sh` to register the GreenPT, Supermatt, Agent Skills, and Ponytail marketplaces and install the two enabled plugins, Supermatt and Ponytail. This step needs network access. Codex stores the registrations and installations in `$CODEX_HOME`; the backup restores only the `[marketplaces]` and `[plugins]` entries, not the installed files.
 
 ## Files
 
 | Path | Purpose |
 | --- | --- |
-| [custom.config.toml](custom.config.toml) | Template of the profile: shared model, reasoning effort, composer keybindings and Compact footer settings |
 | [statusline/compact_footer.py](statusline/compact_footer.py) | MCP statusline provider, run from this checkout |
-| [install.sh](install.sh) | Generates the profile with paths for this machine |
+| [install.sh](install.sh) | Backs up and restores `config.toml` through the private repo |
 | [install-extras.sh](install-extras.sh) | Registers the shared marketplaces and installs the selected plugins |
 | [customization.md](../customization.md#windows-terminal-palette) | Windows Terminal palette used by the footer |
 | [rules/global.md](../rules/global.md) | User rules, linked as `$CODEX_HOME/AGENTS.md` by `bash rules/install.sh` |
 
-Keep credentials, project trust, hook approvals, plugin installations and session history in the machine's Codex home. This repo contains only the portable settings and footer source.
-
-After editing `custom.config.toml` or moving the checkout, rerun the installer. After editing the footer script, restart Codex. Launch ordinary `codex` to use the machine's default profile. To remove this setup, delete the generated `custom.config.toml`.
+Credentials, session history and plugin installations stay in the machine's Codex home. After editing the footer script, restart Codex. After moving the checkout, edit the footer path in `config.toml`, then run `--backup`.
