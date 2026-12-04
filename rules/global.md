@@ -75,6 +75,7 @@ A subagent is an agent that another agent starts for one delegated task.
 - Sections: Goal, Done, Open issues, Key files, Next step, Do not repeat (approaches tried and rejected). List paths, not file content.
 - Keep it to about 40 lines. If it needs more, move the detail to the project's plan or decision docs and link them. Keep exact error text that the next session needs.
 - When I say "pick up the handoff", read `.workflow/HANDOFF.md` first and continue from "Next step".
+- When I say "handoff status" or ask what the state is, read `.workflow/HANDOFF.md`, report Done, Open issues and Next step, and stop. Run nothing.
 
 ## Terminal
 
