@@ -63,6 +63,11 @@ A subagent is an agent that another agent starts for one delegated task.
     - Never run git commands that change state (`add`, `commit`, `reset`, `checkout`, `stash`), even if your prompt asks for them. Leave the change unstaged and say that the commit is left to the parent.
     - Never write HANDOFF.md, even if your prompt asks for it. Put the handoff content in your report.
 - When you start a subagent, start its prompt with "You are a subagent." Then write it tersely: the task, exact paths and the inputs it needs.
+- Multi-phase work (a plan with phases, or a handoff with several open items): stay the orchestrator and run each qualifying phase in its own subagent. Commit, update the plan status and talk to me in the main session.
+    - Before you split work, read `.workflow/HANDOFF.md` and the plan status. Give each subagent the parts that apply to it.
+    - A phase qualifies when all of these are true: it produces long tool output I do not need (builds, docker logs, test runs), it needs about 10 or more tool calls, its inputs, files and acceptance checks are written down, and it does not need my decisions while it runs.
+    - Do it inline when any of these is true: the subagent prompt would cost more than the work, it is a commit, git operation, doc status edit or quick check, or its result decides the next step.
+    - Run independent phases in parallel only when they touch different paths, ports and containers.
 
 ## Handoff
 
