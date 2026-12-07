@@ -72,10 +72,14 @@ A subagent is an agent that another agent starts for one delegated task.
 ## Handoff
 
 - When I say "handoff", write `.workflow/HANDOFF.md` at the repo root, then stop. Overwrite an old one.
+- Write the file from the current state, not from the old file. Drop items that are done or no longer true.
 - Sections: Goal, Done, Open issues, Key files, Next step, Do not repeat (approaches tried and rejected). List paths, not file content.
+- Done: one line per outcome, with the commit hash if there is one. Do not list files or uncommitted state; `git status` shows it.
 - Keep it to about 40 lines. If it needs more, move the detail to the project's plan or decision docs and link them. Keep exact error text that the next session needs.
 - When I say "pick up the handoff", read `.workflow/HANDOFF.md` first and continue from "Next step".
-- When I say "handoff status" or ask what the state is, read `.workflow/HANDOFF.md`, report Done, Open issues and Next step, and stop. Run nothing.
+- At pickup, add `Status: picked up <date>` as the first line. If that line is already there, tell me the file may be out of date before you act on it.
+- When I say "handoff status", read `.workflow/HANDOFF.md`, report Done, Open issues and Next step, and stop. Run nothing.
+- When I ask what the state is in a session that already picked up the handoff, answer from the session. Do not read the file again. Say whether HANDOFF.md is out of date.
 
 ## Terminal
 
