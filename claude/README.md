@@ -93,6 +93,12 @@ Defaults are from memory of Claude Code 2.1.x, not generated from the app: `/key
 | `Alt+V` | Unbound | Push to talk |
 | `\` then `Enter`, `Alt+Enter` | New line | - |
 
+**Effort**
+
+| Key | Initial | Changed |
+| --- | --- | --- |
+| `Shift+Up` / `Shift+Down` | Unbound | Raise / lower effort (`chat:increaseEffort`, `chat:decreaseEffort`). No effect in 2.1.339: use `Alt+P`, then `Left` / `Right` |
+
 **Move**
 
 | Key | Initial | Changed |
