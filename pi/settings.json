@@ -6,11 +6,18 @@
     "npm:@raquezha/noleaks",
     "npm:@raquezha/notrace",
     "npm:@raquezha/nodesign",
-    "npm:@raquezha/noheadroom"
+    "npm:@raquezha/noheadroom",
+    "git:github.com/DietrichGebert/ponytail"
   ],
   "extensions": ["~/.pi/agent/extensions-ext"],
   "noleaks": true,
   "hideThinkingBlock": true,
   "collapseChangelog": true,
-  "cacheWarming": "idle"
+  "cacheWarming": "streaming",
+  "retry": {
+    "enabled": true,
+    "maxRetries": 6,
+    "baseDelayMs": 5000,
+    "maxAgentDelayMs": 120000
+  }
 }
