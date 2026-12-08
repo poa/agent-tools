@@ -97,7 +97,9 @@ Defaults are from memory of Claude Code 2.1.x, not generated from the app: `/key
 
 | Key | Initial | Changed |
 | --- | --- | --- |
-| `Shift+Up` / `Shift+Down` | Unbound | Raise / lower effort (`chat:increaseEffort`, `chat:decreaseEffort`). No effect in 2.1.339: use `Alt+P`, then `Left` / `Right` |
+| `Shift+Up` / `Shift+Down` | Unbound | Raise / lower effort (`chat:increaseEffort`, `chat:decreaseEffort`) |
+
+Note: these bindings may not work. In Claude Code 2.1.339 they load without warnings (see `[keybindings]` in the `claude --debug` log), but effort does not change, and the old default `Ctrl+X =` does nothing either. A feature flag probably turns the actions off, possibly because of `DISABLE_TELEMETRY`. This is not verified. To change effort, press `Alt+P`, then `Left` / `Right`, or run `/effort`. The bindings stay in `keybindings.json` for when the actions work.
 
 **Move**
 
