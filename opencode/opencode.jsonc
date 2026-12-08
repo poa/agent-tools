@@ -1,0 +1,43 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Ordered rules: the last matching rule wins, so the hard deny-all default
+  // below only gates actions not explicitly allowed or asked about later.
+  "permissions": [
+    // Hard default: deny everything not explicitly allowed below.
+    { "action": "*", "resource": "*", "effect": "deny" },
+    // Outside the active Location/project worktree: blocked, no prompt.
+    { "action": "external_directory", "resource": "*", "effect": "deny" },
+    // The agent must still be able to ask the operator.
+    { "action": "question", "resource": "*", "effect": "allow" },
+    // Shell: every command prompts the operator for review. Reply:
+    //  - "Allow once"   -> run this command only
+    //  - "Allow always" -> run it and save its prefix as a project-scoped
+    //                       allow rule (e.g. shell: git status *); saved
+    //                       approvals never override a configured deny
+    //  - "reject"       -> block
+    // Directory inference from command text is best effort: an absolute
+    // external path named by an unanalyzable command (observed with
+    // Get-Content -Path) was NOT blocked by the external_directory deny.
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    // Workspace file tools: prompt the operator (as before). External paths
+    // are already denied by the external_directory rule above.
+    { "action": "read", "resource": "*", "effect": "ask" },
+    { "action": "edit", "resource": "*", "effect": "ask" },
+    { "action": "glob", "resource": "*", "effect": "ask" },
+    { "action": "grep", "resource": "*", "effect": "ask" },
+    { "action": "subagent", "resource": "*", "effect": "ask" },
+    { "action": "skill", "resource": "*", "effect": "ask" },
+    { "action": "webfetch", "resource": "*", "effect": "ask" },
+    { "action": "websearch", "resource": "*", "effect": "ask" }
+    // WARNING: shell runs with the host user's full filesystem authority.
+    // This is a review gate, not a sandbox - for hard isolation run
+    // opencode in a container/VM that mounts only the workspace.
+  ],
+  "compaction": {
+    "auto": false
+  },
+  "plugins": [
+    "@dietrichgebert/ponytail",
+    "opencode-v2-token-usage"
+  ]
+}
