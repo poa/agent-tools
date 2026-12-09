@@ -48,7 +48,7 @@ the settings the session uses
 
 ### Current split
 
-- `settings.json` here: `statusLine`, `theme`, `editorMode`, and in `env`: `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING`, `DISABLE_AUTOUPDATER`, `DISABLE_BUG_COMMAND`, `DISABLE_FEEDBACK_COMMAND`, `CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY`.
+- `settings.json` here: `statusLine`, `theme`, `editorMode`, and in `env`: `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING`, `DISABLE_AUTOUPDATER`, `DISABLE_BUG_COMMAND`, `DISABLE_FEEDBACK_COMMAND`, `CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY`, `ENABLE_CLAUDEAI_MCP_SERVERS=false` (no claude.ai connectors, smaller session context).
 - `~/.claude/settings.json`, `env` block: `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY`, `SHELL`, and either `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` or, after `install.sh --remote-control`, `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING`, `DISABLE_AUTOUPDATER`, `DISABLE_BUG_COMMAND`. The other keys there (`model`, `effortLevel`, `modelSettings`, `voice` and so on) are written by Claude Code.
 
 ### Applying and checking changes
