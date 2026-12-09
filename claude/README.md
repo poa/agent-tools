@@ -12,6 +12,7 @@ This folder is `claude/` in the agent-tools repo, which can live anywhere. `inst
 | `keybindings.json` | Linked as `~/.claude/keybindings.json` |
 | `agents/` | Subagents; linked as `~/.claude/agents` with `install.sh --agents` (see "Install options") |
 | `statusline-command.sh` | Status line script, run in place (`statusLine` in `settings.json`, through `$CLAUDE_SETUP_DIR`) |
+| `hooks/no-heredoc.sh` | `PreToolUse` hook in `settings.json`: blocks Bash commands with a heredoc, as `rules/global.md` asks. Test: `tests/no-heredoc.sh` |
 | `mods/` | Mods, one folder each; the `claude` function loads all of them (`CLAUDE_CODE_PLUGIN_DIRS=$CLAUDE_SETUP_DIR/mods`). `mods/usage-footer/`: see [`docs/usage-footer.md`](docs/usage-footer.md) |
 | `settings.json` | Layered over `~/.claude/settings.json` by the `claude` function; see "Settings" |
 | `shell/claude.sh` | Defines the `claude` shell function (this repo's settings and mods; `claude remote-control` gets them as environment variables) and the shell binding for Ctrl+Enter, and puts `bin/` on `PATH`; sourced from `~/.zshrc` and `~/.bashrc` |

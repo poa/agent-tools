@@ -11,6 +11,19 @@
     "type": "command",
     "command": "bash \"$CLAUDE_SETUP_DIR/statusline-command.sh\""
   },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_SETUP_DIR/hooks/no-heredoc.sh\""
+          }
+        ]
+      }
+    ]
+  },
   "theme": "dark",
   "editorMode": "normal",
   "enabledPlugins": {
