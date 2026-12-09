@@ -29,7 +29,7 @@ Run `bash codex/install-extras.sh` to register the GreenPT, Supermatt, Agent Ski
 | [statusline/compact_footer.py](statusline/compact_footer.py) | MCP statusline provider, run from this checkout |
 | [install.sh](install.sh) | Backs up and restores `config.toml` through the private repo |
 | [install-extras.sh](install-extras.sh) | Registers the shared marketplaces and installs the selected plugins |
-| [customization.md](../customization.md#windows-terminal-palette) | Windows Terminal palette used by the footer |
+| [guides/customization.md](../guides/customization.md#windows-terminal-palette) | Windows Terminal palette used by the footer |
 | [rules/global.md](../rules/global.md) | User rules, linked as `$CODEX_HOME/AGENTS.md` by `bash rules/install.sh` |
 
 Credentials, session history and plugin installations stay in the machine's Codex home. After editing the footer script, restart Codex. After moving the checkout, edit the footer path in `config.toml`, then run `--backup`.

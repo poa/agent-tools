@@ -34,7 +34,7 @@ An install prints each live JSON value it overwrites (`overwrote` lines) and kee
 
 Copy each change you want to keep into the public or the private layer, then run `./install.sh <agent>`. Linked files (rules, keybindings, Pi extensions, OpenCode `cli.json` and `opencode.jsonc`) need no sync: you edit the repo file directly.
 
-Shared parts: [`skills/`](skills/) (agent skills), [`patches/`](patches/) (patches for other repos), [`bench/`](bench/README.md) (token usage of rules variants). Project docs (ideas, plans, decisions) live in the private repo: `install.sh` links them as `docs/`. Palette and footer spec: [`customization.md`](customization.md). Rules for agents working in this repo are in [`AGENTS.md`](AGENTS.md).
+Shared parts: [`skills/`](skills/) (agent skills), [`patches/`](patches/) (patches for other repos), [`bench/`](bench/README.md) (token usage of rules variants). Project docs (ideas, plans, decisions) live in the private repo: `install.sh` links them as `docs/`. Palette and footer spec: [`guides/customization.md`](guides/customization.md). Rules for agents working in this repo are in [`AGENTS.md`](AGENTS.md).
 
 ## Bench: token usage of rules variants
 
@@ -117,14 +117,14 @@ The portable Pi agent settings live in [`pi/`](pi/):
 
 | Artifact | Purpose |
 | --- | --- |
-| `pi/extensions/status-bar.ts` | Custom footer: colored line 1 (`user@host:path ⎇ branch`) with the palette from `customization.md`, the session name aligned right, token and tok/s metrics, context from `getContextUsage()`, extension statuses. |
+| `pi/extensions/status-bar.ts` | Custom footer: colored line 1 (`user@host:path ⎇ branch`) with the palette from `guides/customization.md`, the session name aligned right, token and tok/s metrics, context from `getContextUsage()`, extension statuses. |
 | `pi/extensions/titlebar-spinner.ts` | Spinner in the terminal tab title while the agent works. |
 | `pi/extensions/dump-prompt.ts` | Command `/dump-prompt [path]`: writes the current effective system prompt to a file and prints a summary. Without `path`, it writes `/tmp/pi-system-prompt.txt`. |
 | `pi/keybindings.json` | Key bindings: `ctrl+-`/`alt+z` undo and others. |
 | `pi/settings.json` | Public settings: packages, theme, thinking level, display flags. `pi/install.sh` merges it into `~/.pi/agent/settings.json` (see "Private configs"). |
 | `pi/install.sh` | Installer: symlinks the extensions and keybindings into `~/.pi/agent/`, backs up existing keybindings. Writes `settings.json` and links the private `models.json`/`mcp.json`. Does not touch `mindsets.json`. |
 
-The footer color palette is in [`customization.md`](customization.md#footer-info).
+The footer color palette is in [`guides/customization.md`](guides/customization.md#footer-info).
 
 ### Install on another machine
 
