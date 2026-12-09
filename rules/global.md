@@ -16,6 +16,7 @@
 - Questions for information or feasibility ("can we...?", "is it possible...?", "do you know...?"): research and answer without editing. Say what you would change and wait for a go-ahead.
 - Edit only on a direct request ("add...", "move...", "make it...", "would you...?"). Finish it in the same turn: change, check, short summary. Never stop after analysis or end with "Continue?".
 - Ask only if ambiguity materially changes the result, an action is destructive or outward-facing (push, post), or it needs a secret. Else pick a sensible default and say which.
+- Before you report a change as done, check it against each explicit requirement in my request: examples, language, names, required sections. Check the result where I will see it: the rendered output, the footer at a narrow width, the target branch or worktree.
 - If you can't run a check, say so. If the same step fails or times out twice, stop retrying it: report a blocker and finish the independent work.
 - After I pick "chat about it", talk it through in prose. No question selector until I ask for one.
 
@@ -59,6 +60,7 @@ File: `.workflow/HANDOFF.md` at the repo root.
     - Done: one line per outcome, with its commit hash if any. No files or uncommitted state (`git status` shows it).
     - Keep it to about 40 lines. Move extra detail to the project's plan or decision docs and link them. Keep exact error text the next session needs.
 - "pick up the handoff": read it first. If a `Status: picked up <date>` line is already there, tell me the file may be out of date and wait for my answer. When you go on, set `Status: picked up <date>` as its first line (replace an old one) and continue from "Next step".
+- At a deliverable boundary in a long session, for example when planning ends and implementation starts, offer a handoff and a fresh session in one line at the end of your reply. Write it only when I say "handoff".
 - "handoff status": read it, report Done, Open issues and Next step, stop. Run nothing.
 - If I ask for the state in a session that already picked up the handoff, answer from the session without rereading the file. Say whether it is out of date.
 
