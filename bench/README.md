@@ -33,6 +33,7 @@ Token columns are sums over all API calls of a run. `in` is uncached input on ev
 | Column | Meaning |
 |---|---|
 | `first_in` | Full input of the first API call: system prompt, tools, rules and task. This is the fixed cost of a rules file. |
+| `peak_in` | Largest full input of one main-session API call. Claude and Codex subagent calls count only toward totals. |
 | `in`, `cache_r`, `cache_w` | Uncached input, cache reads, cache writes. They are billed at different prices. |
 | `out`, `reason` | Output (reasoning included) and the reasoning part. Claude gives reasoning only as a session total. |
 | `last_out` | Output of the last API call, usually the final reply. Reply-style rules change this. |

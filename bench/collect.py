@@ -7,19 +7,21 @@ Token columns per run, summed over all API calls:
   in       uncached input (Codex reports cached tokens inside input; they are subtracted here)
   cache_r  cache reads, cache_w  cache writes, out  output (includes reasoning), reason  reasoning
   first_in full prompt of the first API call (system prompt + tools + rules + task): the fixed cost of a rules file
+  peak_in  largest full prompt of one main-thread API call: the context the main session had to carry
   last_out output of the last API call, usually the final reply
 """
 import csv
 import json
 import os
+import shutil
 import statistics
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
 COLS = ["task", "agent", "variant", "id", "model", "check", "exit", "wall_s", "calls", "tool_calls", "tools",
-        "tool_out_chars", "first_in", "in", "cache_r", "cache_w", "out", "reason", "last_out", "cost", "diff"]
-SUM = ["first_in", "in", "cache_r", "cache_w", "out", "reason", "last_out", "calls", "tool_calls",
+        "tool_out_chars", "first_in", "peak_in", "in", "cache_r", "cache_w", "out", "reason", "last_out", "cost", "diff"]
+SUM = ["first_in", "peak_in", "in", "cache_r", "cache_w", "out", "reason", "last_out", "calls", "tool_calls",
        "tool_out_chars", "cost", "wall_s"]
 
 
@@ -56,6 +58,7 @@ def parse_claude(path):
             # stream-json repeats a message once per content block, with the same id and usage
             calls[m["id"]] = call(u.get("input_tokens"), u.get("cache_read_input_tokens"),
                                   u.get("cache_creation_input_tokens"), u.get("output_tokens"))
+            calls[m["id"]]["main"] = e.get("parent_tool_use_id") is None  # subagent events carry the Agent call id
             for c in m.get("content") or []:
                 if c.get("type") == "tool_use":
                     tools[c["name"]] += 1
@@ -72,8 +75,44 @@ def parse_claude(path):
     return calls, tools, tool_out, model, cost
 
 
+def capture_codex(stream, sessions):
+    root = next((e["thread_id"] for e in events(stream) if e.get("type") == "thread.started"), None)
+    if root is None:
+        return
+    sessions = sessions.resolve()
+    rollouts, children = {}, defaultdict(list)
+    for path in sorted(sessions.glob("*/*/*/*.jsonl")):
+        if path.is_symlink() or not path.resolve().is_relative_to(sessions):
+            continue
+        meta = next(events(path), {})
+        if meta.get("type") != "session_meta":
+            continue
+        payload = meta["payload"]
+        thread = payload.get("id")
+        if not thread:
+            continue
+        rollouts[thread] = path
+        source = payload.get("source")
+        subagent = source.get("subagent") if isinstance(source, dict) else None
+        spawn = subagent.get("thread_spawn") if isinstance(subagent, dict) else None
+        if isinstance(spawn, dict) and spawn.get("parent_thread_id"):
+            children[spawn["parent_thread_id"]].append(thread)
+    if root not in rollouts:
+        return
+
+    pending, copied = [root], set()
+    while pending:
+        thread = pending.pop()
+        if thread in copied:
+            continue
+        suffix = "rollout" if thread == root else f"worker-{len(copied)}.rollout"
+        shutil.copyfile(rollouts[thread], stream.with_suffix(f".{suffix}.jsonl"))
+        copied.add(thread)
+        pending.extend(children[thread])
+
+
 def parse_codex(path):
-    rollout = path.with_name(path.name.replace(".jsonl", ".rollout.jsonl"))
+    rollout = path.with_suffix(".rollout.jsonl")
     calls, tools, tool_out, model = [], Counter(), 0, ""
     if not rollout.exists():
         # fallback: the exec stream has only the turn total
@@ -83,20 +122,30 @@ def parse_codex(path):
                 calls.append(call(u["input_tokens"] - u.get("cached_input_tokens", 0), u.get("cached_input_tokens"),
                                   0, u.get("output_tokens"), u.get("reasoning_output_tokens")))
         return calls, tools, tool_out, model, None
-    for e in events(rollout):
-        p = e.get("payload") or {}
-        if e.get("type") == "turn_context":
-            model = p.get("model") or model
-        elif p.get("type") == "token_count" and p.get("info"):
-            u = p["info"]["last_token_usage"]
+    response_ids = set()
+    for source in [rollout, *sorted(path.parent.glob(f"{path.stem}.worker-*.rollout.jsonl"))]:
+        main = source == rollout
+        usage, legacy = {}, []
+        for e in events(source):
+            p = e.get("payload") or {}
+            if main and e.get("type") == "turn_context":
+                model = p.get("model") or model
+            elif e.get("type") == "token_usage_record" and p.get("response_id") and p.get("usage"):
+                usage.setdefault(p["response_id"], p["usage"])
+            elif p.get("type") == "token_count" and p.get("info"):
+                legacy.append(p["info"]["last_token_usage"])
+            elif p.get("type") in ("function_call", "custom_tool_call", "local_shell_call"):
+                tools[p.get("name") or p["type"]] += 1
+            elif p.get("type") in ("function_call_output", "custom_tool_call_output"):
+                out = p.get("output")
+                tool_out += text_len(out.get("content") if isinstance(out, dict) else out)
+        # Current rollouts record both forms. Prefer response IDs so forks never count shared calls twice.
+        records = [u for key, u in usage.items() if key not in response_ids] if usage else legacy
+        response_ids.update(usage)
+        for u in records:
             cached = u.get("cached_input_tokens", 0)
             calls.append(call(u["input_tokens"] - cached, cached, u.get("cache_write_input_tokens"),
-                              u.get("output_tokens"), u.get("reasoning_output_tokens")))
-        elif p.get("type") in ("function_call", "custom_tool_call", "local_shell_call"):
-            tools[p.get("name") or p["type"]] += 1
-        elif p.get("type") in ("function_call_output", "custom_tool_call_output"):
-            out = p.get("output")
-            tool_out += text_len(out.get("content") if isinstance(out, dict) else out)
+                              u.get("output_tokens"), u.get("reasoning_output_tokens")) | {"main": main})
     return calls, tools, tool_out, model, None
 
 
@@ -145,10 +194,12 @@ def row(meta_path):
     r = {k: meta.get(k) for k in ("task", "agent", "variant", "id", "check", "exit", "wall_s", "diff")}
     for k in ("in", "cache_r", "cache_w", "out", "reason"):
         r[k] = sum(c[k] for c in calls)
-    first = calls[0] if calls else call()
+    main = [c for c in calls if c.get("main", True)]
+    first = main[0] if main else call()
     r.update(model=model, cost=cost, calls=len(calls), tool_calls=sum(tools.values()),
              tools=" ".join(f"{k}:{v}" for k, v in tools.most_common()), tool_out_chars=tool_out,
-             first_in=first["in"] + first["cache_r"] + first["cache_w"], last_out=calls[-1]["out"] if calls else 0)
+             first_in=first["in"] + first["cache_r"] + first["cache_w"], last_out=main[-1]["out"] if main else 0,
+             peak_in=max((c["in"] + c["cache_r"] + c["cache_w"] for c in main), default=0))
     return r
 
 
@@ -181,4 +232,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == ["--capture-codex"]:
+        capture_codex(*map(Path, sys.argv[2:]))
+    else:
+        main()

@@ -17,6 +17,7 @@ usage() { sed -n '2,6p' "$0" >&2; exit 2; }
 [[ $# -ge 4 ]] || usage
 agent=$1 rules=$2 task_file=$3 n=$4
 shift 4
+bench_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 [[ ${1:-} == -- ]] && shift
 extra=("$@")
 case $agent in claude | codex | opencode | pi) ;; *) usage ;; esac
@@ -47,6 +48,7 @@ make_shadow() {
   for e in "$real"/* "$real"/.*; do
     [[ -e $e || -L $e ]] || continue
     case ${e##*/} in . | .. | "$name") continue ;; esac
+    [[ $agent != codex || ${e##*/} != sessions ]] || continue
     ln -s "$e" "$sh/${e##*/}"
   done
   if [[ $rules == none ]]; then : >"$sh/$name"; else cp "$rules" "$sh/$name"; fi
@@ -104,14 +106,15 @@ for ((i = 1; i <= n; i++)); do
   fi
   git -C "$wt" add -A
   diff=$(git -C "$wt" diff --cached --shortstat)
-  # Codex keeps per-request usage only in its rollout file; copy it next to the stream
+  # Keep the Codex parent and worker rollouts next to the stream.
   if [[ $agent == codex ]]; then
-    tid=$(jq -r 'select(.type == "thread.started") | .thread_id' "$dest/$id.jsonl" | head -1)
-    [[ -z $tid ]] || find "$shadow/sessions/" -name "*$tid.jsonl" -exec cp {} "$dest/$id.rollout.jsonl" \;
+    python3 "$bench_dir/collect.py" --capture-codex "$dest/$id.jsonl" "$shadow/sessions"
   fi
+  # extra goes in as JSON: jq 1.6 parses "--model" after --args as its own option
+  extra_json=$(for a in "${extra[@]}"; do printf '%s\n' "$a"; done | jq -Rnc '[inputs]')
   jq -n --arg agent "$agent" --arg variant "$variant" --arg task "$task" --arg id "$id" --arg ref "$ref" \
-    --arg diff "$diff" --argjson exit "$code" --argjson wall "$wall" --argjson check "$check" \
-    --args '{$agent, $variant, $task, $id, $ref, exit: $exit, wall_s: $wall, check: $check, diff: $diff, extra: $ARGS.positional}' \
-    "${extra[@]}" >"$dest/$id.meta.json"
+    --arg diff "$diff" --argjson exit "$code" --argjson wall "$wall" --argjson check "$check" --argjson extra "$extra_json" \
+    '{$agent, $variant, $task, $id, $ref, exit: $exit, wall_s: $wall, check: $check, diff: $diff, extra: $extra}' \
+    >"$dest/$id.meta.json"
 done
 git -C "$repo" worktree remove --force "$wt"
