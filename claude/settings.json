@@ -44,12 +44,6 @@
         "repo": "Green-PT/honey-for-devs"
       }
     },
-    "addy-agent-skills": {
-      "source": {
-        "source": "github",
-        "repo": "addyosmani/agent-skills"
-      }
-    },
     "supermatt": {
       "source": {
         "source": "github",

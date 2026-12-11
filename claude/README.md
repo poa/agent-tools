@@ -245,17 +245,18 @@ For a long session you want to keep, don't prune it: resume it and run `/compact
 
 ## Skills usage notes
 
+Run `./install.sh external-skills addyosmani/agent-skills` from the repo root to link the six selected Addy skills into `~/.claude/skills`. Claude Code loads Supermatt through the plugin enabled in `claude/settings.json`.
+
 Findings on which plugin skills are worth keeping enabled. Every enabled skill's name and description is sent with each request, so unused bundles cost context. The body loads only when a skill is invoked. Disable a bundle with `/plugin disable <name>@<marketplace>`, then `/reload-plugins`.
 
 ### What the usage tips showed
 
-- Used: `agent-skills` (`idea-refine`), `ponytail` (`ponytail-audit`, `ponytail-review`), `supermatt` (`domain-modeling`), `plugin-authoring` (built in).
+- Used: `agent-skills` (`idea-refine`), `ponytail` (`ponytail-audit`, `ponytail-review`), `supermatt` (`domain-modeling`), `plugin-authoring` (built in). The `agent-skills` plugin is now removed: only the six Addy skills above are linked, without `idea-refine`.
 - Unused: `superpowers` (large, and its SessionStart hook adds a skill to every session), `honey`, `42crunch-api-security-testing`, `code-review-anthropics`.
-- Plan: keep `ponytail` on. Keep `agent-skills` and `supermatt` only while their one used skill matters, or copy that skill into `~/.claude/skills/` and disable the bundle.
 
 ### Code review skills compared
 
-| | ponytail-review | agent-skills `code-review-and-quality` | supermatt `code-review` |
+| | ponytail-review | agent-skills `code-review-and-quality` (not installed) | supermatt `code-review` |
 |---|---|---|---|
 | Size | about 860 words | about 3400 words | about 3800 words plus 3 files |
 | Input | uncommitted changes, last commit, branch, PR or files | any diff, also pasted | diff since a fixed point (branch, commit, tag) |
@@ -273,6 +274,6 @@ Also present:
 Use:
 - Daily: ponytail-review or built-in `/code-review`.
 - Occasional deep review of a branch: supermatt. Run `/supermatt:setup-supermatt-skills` first, or it asks for an issue tracker.
-- Disable `code-review-anthropics`. `agent-skills` review adds little beyond the two above.
+- Disable `code-review-anthropics`. `agent-skills` review adds little beyond the two above, so it is not among the six linked Addy skills.
 
 Based on reading the skill texts, not on runs against a real diff.

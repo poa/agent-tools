@@ -20,7 +20,9 @@ The first run renames the profile that an earlier version generated, `custom.con
 
 ## Marketplaces and plugins
 
-Run `bash codex/install-extras.sh` to register the GreenPT, Supermatt, Agent Skills, and Ponytail marketplaces and install the two enabled plugins, Supermatt and Ponytail. This step needs network access. Codex stores the registrations and installations in `$CODEX_HOME`; the backup restores only the `[marketplaces]` and `[plugins]` entries, not the installed files.
+Run `bash codex/install-extras.sh` to register the Ponytail marketplace and install Ponytail. This step needs network access. Codex stores the registrations and installations in `$CODEX_HOME`. The backup restores the `[marketplaces]` and `[plugins]` entries.
+
+Run `./install.sh external-skills svyatov/supermatt addyosmani/agent-skills` from the repo root to load both collections through `~/.agents/skills`. If the Supermatt plugin is already enabled, set `enabled = false` under `[plugins."supermatt@supermatt"]` in the live `config.toml` to avoid duplicate skills.
 
 ## Files
 

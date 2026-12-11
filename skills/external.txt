@@ -1,5 +1,9 @@
-# External skills: one source per line, as after `npx skills add`. `#` starts a comment.
-# <owner/repo>[@ref] [--skill <name>...]  - without --skill, every skill in the repo is installed.
+# External skills: one source per line. `#` starts a comment.
+# <owner/repo>[@ref] [--git [--references] [--claude]] [--skill <name>...]
+# --git: global installs clone to ~/.agents-git/<repo> and link the skills into ~/.agents/skills (no @ref).
+# --references: also link the checkout's references/ to ~/.agents/references.
+# --skill: list of skills from repo to install, without it every skill in the repo is installed.
+# --claude: also link the skills into ~/.claude/skills.
 # Install with ./install.sh external-skills. Private sources go in agent-tools-priv/skills/external.txt.
 # raquezha/nothing skills are not here: the nothing bootstrap installs them.
 
@@ -8,7 +12,6 @@ danyuchn/first-principles-skill
 erwinete/asd-ste100-ru
 meiluosi/rewrite-fidelity-skill
 vercel-labs/skills
-# using-agent-skills left out: the user rules forbid loading it
-# Also a plugin marketplace in codex/install-extras.sh and claude/settings.json, with the plugin not enabled.
-# Don't enable the agent-skills plugin too: Codex and Claude Code would load each skill twice.
-addyosmani/agent-skills --skill api-and-interface-design browser-testing-with-devtools ci-cd-and-automation code-review-and-quality code-simplification constraint-driven-development context-engineering debugging-and-error-recovery deprecation-and-migration documentation-and-adrs doubt-driven-development frontend-ui-engineering git-workflow-and-versioning idea-refine incremental-implementation interview-me observability-and-instrumentation performance-optimization planning-and-task-breakdown security-and-hardening shipping-and-launch source-driven-development spec-driven-development test-driven-development
+# Claude Code gets Supermatt as a plugin, so it has no --claude.
+svyatov/supermatt --git --references
+addyosmani/agent-skills --git --claude --skill security-and-hardening performance-optimization accessibility-engineering frontend-ui-engineering observability-and-instrumentation browser-testing-with-devtools

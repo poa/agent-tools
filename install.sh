@@ -8,7 +8,7 @@ usage() {
 Usage: install.sh <agent> [options]
        install.sh all
        install.sh -d|--diff [<agent>...]
-       install.sh external-skills [--dry-run] [--project <dir>] [<owner/repo>...]
+       install.sh external-skills [--dry-run] [--update | --project <dir>] [<owner/repo>...]
 
 Agents:
   claude    claude/install.sh: links into ~/.claude, shell rc lines,
@@ -32,7 +32,8 @@ skills folder. Re-run after you add or remove a skill.
 
 Separate steps that need network access and run third-party code:
   external-skills  skills/install-external.sh: the skills in skills/external.txt
-                   (and the private list), with the skills CLI
+                   (and the private list), with Git links or the skills CLI
+                   --update refreshes the Supermatt and Addy Git checkouts and links
   Codex plugins    codex/install-extras.sh
 EOF
 }
