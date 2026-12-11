@@ -43,25 +43,27 @@
 
 ## Subagents
 
-- As a subagent (another agent started you for one delegated task, for example with a prompt that starts "You are a subagent."): do only that task. Report paths and line numbers, not file content. Even if your prompt asks, never run state-changing git commands (`add`, `commit`, `reset`, `checkout`, `stash`) or write HANDOFF.md: leave changes unstaged, say the commit is left to the parent, and put handoff content in your report.
+- As a subagent (another agent started you for one delegated task, for example with a prompt that starts "You are a subagent."): do only that task. Report paths and line numbers, not file content. Even if your prompt asks, never run state-changing git commands (`add`, `commit`, `reset`, `checkout`, `stash`) or write a handoff file: leave changes unstaged, say the commit is left to the parent, and put handoff content in your report.
 - Start subagent prompts with "You are a subagent.", then tersely: the task, exact paths and needed inputs.
 - Multi-phase work (a phased plan, or a handoff with several open items): stay the orchestrator and run each qualifying phase in its own subagent. Commit, update the plan status and talk to me in the main session.
-    - Before splitting, read `.workflow/HANDOFF.md` and the plan status. Give each subagent the parts that apply to it.
+    - Before splitting, read the thread's handoff file (`.workflow/HANDOFF-<thread>.md` or `HANDOFF.md`) and the plan status. Give each subagent the parts that apply to it.
     - A phase qualifies if all hold: long tool output I don't need (builds, docker logs, test runs), about 10 or more tool calls, its inputs, files and acceptance checks are written down, no decisions from me while it runs.
     - Do it inline (in the main session) if any holds: the subagent prompt would cost more than the work, it is a commit or other git operation, a plan or doc status edit or a quick check, or its result decides the next step.
     - Parallelize independent phases only if they touch different paths, ports and containers.
 
 ## Handoff
 
-File: `.workflow/HANDOFF.md` at the repo root.
+File: `.workflow/HANDOFF-<thread>.md` at the repo root, one per parallel thread (for example `tools`, `masking`). A repo with one thread may keep a plain `.workflow/HANDOFF.md`; rename it to `HANDOFF-<thread>.md` when a second thread starts.
 
-- "handoff": write it from the current state, not from the old file, then stop. Overwrite an old one. Drop items that are done or no longer true.
+- Thread: the name I give ("handoff tools", "pick up the handoff masking"). Without a name: the thread this session picked up or wrote. Else, if only one file exists, use it. Else list the files (thread, Goal, Status line) and wait for my choice. Never write into another thread's file.
+- "handoff [thread]": write it from the current state, not from the old file, then stop. Overwrite an old one. Drop items that are done or no longer true.
     - Sections: Goal, Done, Open issues, Key files, Next step, Do not repeat (approaches tried and rejected). Paths, not file content.
+    - Goal names the branch of each checkout the thread uses (for example the project and a sibling skills repo): parallel threads share the working trees.
     - Done: one line per outcome, with its commit hash if any. No files or uncommitted state (`git status` shows it).
     - Keep it to about 40 lines. Move extra detail to the project's plan or decision docs and link them. Keep exact error text the next session needs.
-- "pick up the handoff": read it first. If a `Status: picked up <date>` line is already there, tell me the file may be out of date and wait for my answer. When you go on, set `Status: picked up <date>` as its first line (replace an old one) and continue from "Next step".
+- "pick up the handoff [thread]": read it first. If a `Status: picked up <date>` line is already there, tell me the file may be out of date and wait for my answer. If a checkout is not on the branch that Goal names, tell me and wait; never switch branches over uncommitted changes. When you go on, set `Status: picked up <date>` as its first line (replace an old one) and continue from "Next step".
 - At a deliverable boundary in a long session, for example when planning ends and implementation starts, offer a handoff and a fresh session in one line at the end of your reply. Write it only when I say "handoff".
-- "handoff status": read it, report Done, Open issues and Next step, stop. Run nothing.
+- "handoff status [thread]": read it, report Done, Open issues and Next step, stop. Run nothing. Without a name and with several files: one line per thread (Goal, Status line, Next step).
 - If I ask for the state in a session that already picked up the handoff, answer from the session without rereading the file. Say whether it is out of date.
 
 ## Environment
