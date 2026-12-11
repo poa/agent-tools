@@ -124,6 +124,7 @@ The portable Pi agent settings live in [`pi/`](pi/):
 | `pi/extensions/status-bar.ts` | Custom footer: colored line 1 (`user@host:path ⎇ branch`) with the palette from `guides/customization.md`, the session name aligned right, token and tok/s metrics, context from `getContextUsage()`, extension statuses. |
 | `pi/extensions/titlebar-spinner.ts` | Spinner in the terminal tab title while the agent works. |
 | `pi/extensions/dump-prompt.ts` | Command `/dump-prompt [path]`: writes the current effective system prompt to a file and prints a summary. Without `path`, it writes `/tmp/pi-system-prompt.txt`. |
+| `pi/extensions/cache-warm-ping.ts` | Idle prompt-cache keep-alive: replays the session context as a one-token request at TTL - 5 min (TTL 60 min, measured ~55-58) and reports `warm 2/3 55m` (live countdown to cache end, green > 15 min, yellow below) on the footer status line. Governance mirrors the Claude usage-footer: Mon-Fri 07:00-20:00 local, 3 warm pings per user message, cold ping pauses immediately, 3 failed pings pause until the next message. |
 | `pi/keybindings.json` | Key bindings: `ctrl+-`/`alt+z` undo and others. |
 | `pi/settings.json` | Public settings: packages, theme, thinking level, display flags. `pi/install.sh` merges it into `~/.pi/agent/settings.json` (see "Private configs"). |
 | `pi/install.sh` | Installer: symlinks the extensions and keybindings into `~/.pi/agent/`, backs up existing keybindings. Writes `settings.json` and links the private `models.json`/`mcp.json`. Does not touch `mindsets.json`. |

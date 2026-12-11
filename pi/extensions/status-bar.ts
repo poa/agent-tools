@@ -250,10 +250,17 @@ export default function (pi: ExtensionAPI) {
 					const statuses = footerData.getExtensionStatuses();
 					const lines = [line1, line2];
 					if (statuses.size > 0) {
-						const sorted = Array.from(statuses.entries())
-							.sort(([a], [b]) => a.localeCompare(b))
-							.map(([, text]) => sanitizeStatusText(text));
-						lines.push(truncateToWidth(sorted.join(" "), width, theme.fg("dim", "...")));
+						const entries = Array.from(statuses.entries()).sort(([a], [b]) => a.localeCompare(b));
+						// The cache-warm keep-alive goes right-aligned, like the model on line 2.
+						const right = statuses.get("warm");
+						const rightStr = right ? ` ${sanitizeStatusText(right)}` : "";
+						const left = entries.filter(([key]) => key !== "warm").map(([, text]) => sanitizeStatusText(text)).join(" ");
+						const leftWidth = Math.max(0, width - visibleWidth(rightStr));
+						const leftStr = left
+							? truncateToWidth(left, leftWidth, theme.fg("dim", "..."))
+							: "";
+						const pad = rightStr ? " ".repeat(Math.max(0, leftWidth - visibleWidth(leftStr))) : "";
+						lines.push(leftStr + pad + rightStr);
 					}
 					return lines;
 				},

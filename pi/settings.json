@@ -13,7 +13,7 @@
   "noleaks": true,
   "hideThinkingBlock": true,
   "collapseChangelog": true,
-  "cacheWarming": "streaming",
+  "cacheWarming": "idle",
   "retry": {
     "enabled": true,
     "maxRetries": 6,
