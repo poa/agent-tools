@@ -26,10 +26,10 @@ Run both passes. The script is fast and never forgets a number. The model pass c
 
 ### Pass 1 - mechanical check
 
-Save the original and the rewrite to two files, then run:
+Save the original and the rewrite to two files, then run the script with the full path to the folder of this `SKILL.md` (the current folder is usually the user's project, not the skill). On Windows the command is `python`, not `python3`:
 
 ```bash
-python3 scripts/fidelity.py original.txt rewrite.txt
+python3 "<folder of this SKILL.md>/scripts/fidelity.py" original.txt rewrite.txt
 ```
 
 The script compares:

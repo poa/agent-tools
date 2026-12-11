@@ -40,6 +40,7 @@ Stdlib only, Python 3.8+.
 """
 import argparse
 import json
+import os
 import re
 import sys
 from collections import Counter
@@ -249,7 +250,7 @@ CATEGORIES = [
         r"\b(?:may|might|could|must)\s+have\b", r"\bmight\b", r"\bcould\b",
         r"\b(?:possibly|probably|likely|unlikely|perhaps|maybe)\b",
         r"\b(?:appears?|seems?)\s+to\b",
-        r"\bвозможно\b", r"\bвероятно\b", r"\bвероятнее\s+всего\b", r"\bмаловероятно\b", r"\bнаверн(?:ое|о)\b",
+        r"\bвозможно\b", r"\bвозможн(?:ый|ая|ое|ые|ой|ую|ых|ым|ыми|ого|ому)\b", r"\bвероятно\b", r"\bвероятнее\s+всего\b", r"\bмаловероятно\b", r"\bнаверн(?:ое|о)\b",
         r"\bпо-видимому\b", r"\bвидимо\b", r"\bкажется\b", r"\bпохоже\b", r"\bпредположительно\b",
         r"\bскорее\s+всего\b", r"\bне\s+исключено\b",
     ]),
@@ -794,9 +795,22 @@ def selftest():
             print("      " + render(compare(original, rewrite)).replace("\n", "\n      "))
         else:
             print(f"ok    {name}")
+    # Real before/after pairs: the error set of each pair must stay as recorded.
+    total = len(SELFTEST)
+    pairs = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "examples", "asd-ste100-ru-pairs.tsv")
+    if os.path.exists(pairs):
+        for line in open(pairs, encoding="utf-8"):
+            if line.startswith("#") or not line.strip():
+                continue
+            expected, original, rewrite = line.rstrip("\n").split("\t")
+            got = sorted({f["check"] for f in compare(original.replace("\\n", "\n"), rewrite.replace("\\n", "\n")) if f["severity"] == "error"})
+            total += 1
+            if (",".join(got) or "-") != expected:
+                failed += 1
+                print(f"FAIL  real pair {original[:40]!r}: expected {expected}, got {got}")
     # A soft recommendation swapped for a plain one must give a warning: it must not pass silently.
     swap = {(f["severity"], f["check"]) for f in compare("Лучше не перезаписывать файл.", "Не следует перезаписывать файл.")}
-    total = len(SELFTEST) + 1
+    total += 1
     # RESULT line and severity mapping
     rr = result_of(compare("The result suggests it helps.", "The result proves it helps."))
     if rr != "FAIL":

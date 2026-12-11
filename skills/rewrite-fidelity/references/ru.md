@@ -10,7 +10,7 @@ Read this file when the original or the rewrite has Cyrillic text. It does not r
 | `modal.prohibit` | нельзя, запрещено, не должен, не допускается, недопустимо, не разрешается, ни в коем случае, "не используйте" (a polite negative imperative) |
 | `modal.not-recommend` / `.soft` | не следует, не рекомендуется, не стоит, нежелательно / лучше не, желательно не, старайтесь не, избегайте |
 | `modal.not-required` | не нужно, не надо, не требуется, необязательно, не обязан, нет необходимости |
-| `modal.possibility` | возможно, вероятно, наверное, по-видимому, кажется, похоже, скорее всего, не исключено, маловероятно |
+| `modal.possibility` | возможно, возможная (причина), вероятно, наверное, по-видимому, кажется, похоже, скорее всего, не исключено, маловероятно |
 | `modal.approx` | примерно, приблизительно, ориентировочно, около / порядка / почти before a number |
 | `modal.recommend` | следует, рекомендуется, советуем, желательно, целесообразно, предпочтительно |
 | `modal.may` | может, могут, можете (permission, possibility or ability) |
@@ -26,7 +26,7 @@ Numbers: Russian number words in all case forms (`двух`, `трёх`, `пят
 - "не" moved to another verb: "не рекомендуется удалять" and "рекомендуется не удалять" differ in scope.
 - "только" or "лишь" moved to another noun: "только на сервере db-1" and "на сервере только db-1" are different claims.
 - A condition split off from its instruction: "Кроме случаев, когда ..." became its own sentence. See `examples/ru-detached-condition`.
-- Imperatives ("Проверьте", "Не удаляйте") carry a requirement or a ban, but only "не + imperative" is counted. A requirement turned into an imperative loses its `modal.require` count (error). That is correct: say so in the report, then check whether the imperative keeps the same strength.
+- Imperatives ("Проверьте", "Не удаляйте") carry a requirement or a ban, but the script counts only "не + imperative" (as a prohibition). A plain imperative is not counted. So "необходимо проверить" -> "Проверьте" gives an error on `modal.require`: this is expected. Decide in Pass 2 whether the imperative keeps the same strength, then report it as a real change or as a harmless restructuring.
 - "около", "примерно" before a number word ("около двух часов") are counted. "где-то" before a noun is not.
 
 ## Known limits
