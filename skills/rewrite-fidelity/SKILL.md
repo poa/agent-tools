@@ -1,6 +1,6 @@
 ---
 name: rewrite-fidelity
-description: "Use after any rewrite, simplification, or plain-language pass, in English or Russian, to check that the new text still says what the original said: same numbers, same code and identifiers, same conditions and exceptions, same requirement strength (MUST/SHOULD/MAY, должен/следует/можно), same hedges (may have / возможно), same negations and scope, same threshold direction (at least vs at most, не менее vs не более), same comparison direction (A beats B vs B beats A), no stronger claim (suggests vs proves, возможно vs точно). Pairs with asd-ste100, asd-ste100-ru and any other rewrite skill. Triggers: check the rewrite, did the rewrite change the meaning, verify nothing was lost, fidelity check, проверь, не изменился ли смысл после переписывания, сверь исходный текст и новую версию, проверка точности пересказа. Not a style checker: it never judges whether the rewrite reads better."
+description: "Check that a rewrite, simplification or plain-language pass (English or Russian) kept the meaning of the original: numbers, code and identifiers, conditions, negations, requirement strength (must/should/may, должен/следует/можно), hedges (may have, возможно), bounds (at least vs at most), comparison direction, claim strength. Use after any rewrite, including asd-ste100 and asd-ste100-ru, and when asked: did the rewrite change the meaning, fidelity check, не изменился ли смысл. Not a style checker."
 version: 0.1.2-ru.1
 ---
 
