@@ -93,9 +93,9 @@ describe('buildSegments', () => {
   test('token totals after effort, before context; CH green from 80%, yellow from 50%, red below', async () => {
     const u = { input_tokens: 1_000_000, output_tokens: 136_000, cache_read_input_tokens: 31_000_000, cache_creation_input_tokens: 10_000_000 }
     const s = buildSegments(usage, 'Opus 5.5', 'medium', undefined, 0, undefined, { fiveHour: false, week: false }, u)
-    expect(s.map(text)).toEqual(['Opus 5.5/medium', '↑11.0M ↓136k/R31.0M CH73.8%', '▰▰▰▱▱▱▱▱▱▱'])
-    expect(s[1]?.[1]?.[1]?.color).toBe('yellow')
-    const hit = (read: number) => totalsSegment({ input_tokens: 100 - read, output_tokens: 0, cache_read_input_tokens: read, cache_creation_input_tokens: 0 })?.[1]?.[1]?.color
+    expect(s.map(text)).toEqual(['Opus 5.5/medium', '↑11.0M/↓136k', 'CH73.8%/R31.0M', '▰▰▰▱▱▱▱▱▱▱'])
+    expect(s[2]?.[0]?.[0]?.color).toBe('yellow')
+    const hit = (read: number) => totalsSegment({ input_tokens: 100 - read, output_tokens: 0, cache_read_input_tokens: read, cache_creation_input_tokens: 0 })?.[1]?.[0]?.[0]?.color
     expect([hit(49), hit(50), hit(79), hit(80)]).toEqual(['red', 'yellow', 'yellow', 'green'])
     expect(totalsSegment({ input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 })).toBeUndefined()
   })

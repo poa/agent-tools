@@ -185,7 +185,8 @@ export function logRecord(
 export type Part = { text: string; color?: string; bold?: boolean; dim?: boolean }
 // One footer item as lines, each a run of parts: one row joins them with `joiner` (a space by default),
 // a narrow terminal stacks them in a column.
-export type Segment = Part[][] & { joiner?: string }
+// `right` puts the item at the right edge when the footer stacks in columns.
+export type Segment = Part[][] & { joiner?: string; right?: boolean }
 
 const SEPARATOR = ' · '
 // Cells the engine's footer padding takes from the viewport: 2 on each side, measured in a terminal.
@@ -204,16 +205,16 @@ const byPercent = (percent: number) => (percent >= 80 ? 'red' : percent >= 50 ? 
 // For a figure where higher is better, such as the cache hit rate.
 const byPercentUp = (percent: number) => (percent >= 80 ? 'green' : percent >= 50 ? 'yellow' : 'red')
 
-// ↑ input written or uncached, ↓ output, R cache read, CH share of input read from the cache.
-export function totalsSegment(u: Usage): Segment | undefined {
+// Two columns: ↑ input written or uncached over ↓ output, CH share of input read from the cache over R cache read.
+export function totalsSegment(u: Usage): Segment[] | undefined {
   const total = billedInput(u)
   if (total === 0) {
     return undefined
   }
   const hit = (100 * u.cache_read_input_tokens) / total
   return [
-    [{ text: `↑${tokens(u.input_tokens + u.cache_creation_input_tokens)} ↓${tokens(u.output_tokens)}` }],
-    [{ text: `R${tokens(u.cache_read_input_tokens)} ` }, { text: `CH${hit.toFixed(1)}%`, color: byPercentUp(hit) }],
+    [[{ text: `↑${tokens(u.input_tokens + u.cache_creation_input_tokens)}` }], [{ text: `↓${tokens(u.output_tokens)}` }]],
+    [[{ text: `CH${hit.toFixed(1)}%`, color: byPercentUp(hit) }], [{ text: `R${tokens(u.cache_read_input_tokens)}` }]],
   ]
 }
 
@@ -252,12 +253,9 @@ export function buildSegments(
     modelLines.push([{ text: effort, color: 'cyan' }])
   }
   if (modelLines.length > 0) {
-    segments.push(modelLines)
+    segments.push(Object.assign(modelLines, { right: true }))
   }
-  const t = totals && totalsSegment(totals)
-  if (t) {
-    segments.push(t)
-  }
+  segments.push(...((totals && totalsSegment(totals)) ?? []))
 
   const { tokens: used, window, percent } = usage.context
   if (show.context === 'numbers') {
@@ -612,26 +610,37 @@ export const register: Register = (on, options) => {
       <Box flexWrap="wrap" columnGap={1}>
         {inner}
         {oneRow ? (
-          <Text>
-            {segments.map((lines, i) => (
-              <Text>
-                {i > 0 && <Text dimColor>{SEPARATOR}</Text>}
-                {lines.map((line, j) => (
-                  <Text>
-                    {j > 0 && <Text color={line[0]?.color}>{lines.joiner ?? ' '}</Text>}
-                    {runs(line)}
-                  </Text>
-                ))}
-              </Text>
+          // Metrics at the left, the model at the right: the growing boxes fill the room beside the modes or under them.
+          <Box flexGrow={1} columnGap={1}>
+            {[false, true].map(right => (
+              <Box flexGrow={right ? 1 : 0} justifyContent={right ? 'flex-end' : 'flex-start'}>
+                <Text>
+                  {segments.filter(s => !!s.right === right).map((lines, i) => (
+                    <Text>
+                      {i > 0 && <Text dimColor>{SEPARATOR}</Text>}
+                      {lines.map((line, j) => (
+                        <Text>
+                          {j > 0 && <Text color={line[0]?.color}>{lines.joiner ?? ' '}</Text>}
+                          {runs(line)}
+                        </Text>
+                      ))}
+                    </Text>
+                  ))}
+                </Text>
+              </Box>
             ))}
-          </Text>
+          </Box>
         ) : (
-          // Right-aligned like the one row, which the engine draws at the footer's right.
-          <Box key="columns" width="100%" flexWrap="wrap" justifyContent="flex-end" columnGap={2}>
-            {segments.map(lines => (
-              <Box flexDirection="column" alignItems="center">
-                {lines.map(line => (
-                  <Text>{runs(line)}</Text>
+          // Metrics at the left, the model at the right. The growing right box keeps the model at the right edge when it wraps to its own line.
+          <Box key="columns" width="100%" flexWrap="wrap" columnGap={2}>
+            {[false, true].map(right => (
+              <Box flexWrap="wrap" columnGap={2} flexGrow={right ? 1 : 0} justifyContent={right ? 'flex-end' : 'flex-start'}>
+                {segments.filter(s => !!s.right === right).map(lines => (
+                  <Box flexDirection="column" alignItems="center">
+                    {lines.map(line => (
+                      <Text>{runs(line)}</Text>
+                    ))}
+                  </Box>
                 ))}
               </Box>
             ))}
