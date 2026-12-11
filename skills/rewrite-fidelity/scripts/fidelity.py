@@ -243,7 +243,7 @@ CATEGORIES = [
     ]),
     ("modal.not-required", "error", [
         r"\b(?:need|needs)\s+not\b", r"\bdo(?:es)?\s+not\s+(?:need|have)\s+to\b",
-        r"\bnot\s+required\b", r"\bне\s+(?:нужно|надо|требуется|требуются|обязательно)\b", r"\bнеобязательно\b",
+        r"\bnot\s+required\b", r"\bне\s+(?:нужно|надо|требуется|требуются|требует|требуют|обязательно)\b", r"\bнеобязательно\b",
         r"\bне\s+обязан\w*", r"\bнет\s+(?:необходимости|нужды|надобности)\b",
     ]),
     ("modal.possibility", "error", [
@@ -253,6 +253,7 @@ CATEGORIES = [
         r"\bвозможно\b", r"\bвозможн(?:ый|ая|ое|ые|ой|ую|ых|ым|ыми|ого|ому)\b", r"\bвероятно\b", r"\bвероятнее\s+всего\b", r"\bмаловероятно\b", r"\bнаверн(?:ое|о)\b",
         r"\bпо-видимому\b", r"\bвидимо\b", r"\bкажется\b", r"\bпохоже\b", r"\bпредположительно\b",
         r"\bскорее\s+всего\b", r"\bне\s+исключено\b",
+        r"\bкак\s+правило\b", r"\bобычно\b", r"\bзачастую\b", r"\bчаще\s+всего\b", r"\bв\s+большинстве\s+случаев\b",
     ]),
     ("modal.approx", "error", [
         r"\b(?:about|approximately|around|roughly|nearly|almost)\b(?=\s*[~\d])",
@@ -263,7 +264,9 @@ CATEGORIES = [
         r"\bmust\b", r"\bshall\b", r"\b(?:is|are)\s+required\s+to\b", r"\bhave\s+to\b",
         r"\bhas\s+to\b", r"\bneeds?\s+to\b",
         r"\bдолж(?:ен|на|но|ны)\b", r"\bобязан(?:а|о|ы)?\b", r"\bнеобходим(?:о|а|ы|ый|ое|ая|ые)?\b",
-        r"\bнужно\b", r"\bнадо\b", r"\bтребу(?:ется|ются)\b", r"\bобязательно\b",
+        r"\bнужно\b", r"\bнадо\b", r"\bтребу(?:ется|ются|ет|ют)\b",
+        # "обязательно должен" and "должен обязательно" are one requirement, not two.
+        r"(?<!должен\s)(?<!должна\s)(?<!должно\s)(?<!должны\s)\bобязательно\b(?!\s+долж(?:ен|на|но|ны)\b)",
     ]),
     ("modal.recommend", "warn", [
         r"\bshould\b", r"\b(?:is\s+)?recommended\b", r"\bought\s+to\b",
@@ -283,20 +286,13 @@ CATEGORIES = [
     ]),
     # --- conditions and exceptions ------------------------------------------
     ("condition", "error", [
-        r"\bonly\s+if\b", r"\bif\b", r"\bunless\b", r"\bwhen(?:ever)?\b", r"\buntil\b",
+        r"\bif\b", r"\bunless\b", r"\bwhen(?:ever)?\b", r"\buntil\b",
         r"\botherwise\b", r"\bexcept\b", r"\bprovided\s+that\b", r"\bin\s+case\b",
         r"\bbefore\b", r"\bafter\b",
-        r"\b(?:только|лишь)\s+(?:если|когда)\b", r"\bесли\b", r"\bкогда\b", r"\bпока\b", r"\bиначе\b",
+        r"\bесли\b", r"\bкогда\b", r"\bпока\b", r"\bиначе\b",
         r"\bкроме\b", r"\bза\s+исключением\b", r"\bисключая\b", r"\bв\s+противном\s+случае\b",
         r"\bпри\s+условии\b", r"\bв\s+случае\b", r"\bкак\s+только\b", r"\bразве\s+что\b",
         r"\bпрежде\s+чем\b", r"\bдо\s+тех\s+пор\b", r"\bперед\b", r"\bпосле\b",
-    ]),
-    # --- negation (counted after the modal negations above are consumed) ----
-    ("negation", "warn", [
-        r"\bnot\b", r"\bn't\b", r"\bnever\b", r"\bno\b", r"\bnone\b", r"\bnothing\b",
-        r"\bneither\b", r"\bnor\b", r"\bwithout\b", r"\bcannot\b",
-        r"\bне\b", r"\bни\b", r"\bнет\b", r"\bбез\b", r"\bникогда\b", r"\bникто\b", r"\bничто\b", r"\bничего\b",
-        r"\bнигде\b", r"\bникак\b", r"\bневозможно\b",
     ]),
     # --- scope and quantifiers ----------------------------------------------
     ("scope.limit", "error", [
@@ -308,6 +304,13 @@ CATEGORIES = [
         r"(?<=[\d%])\s+и\s+(?:более|менее|выше|ниже|больше|меньше)\b",
         r"\b(?:только|лишь|исключительно)\b", r"[≥≤]",
         r">=|<=", r"(?<=[\w)%])[ \t]*(?<![-=<>])[<>](?![-=<>])(?=[ \t]*[\w(.\-])",   # < > only between operands
+    ]),
+    # --- negation (counted after the modal negations and "не менее/не более" are consumed) ---
+    ("negation", "warn", [
+        r"\bnot\b", r"\bn't\b", r"\bnever\b", r"\bno\b", r"\bnone\b", r"\bnothing\b",
+        r"\bneither\b", r"\bnor\b", r"\bwithout\b", r"\bcannot\b",
+        r"\bне\b", r"\bни\b", r"\bнет\b", r"\bбез\b", r"\bникогда\b", r"\bникто\b", r"\bничто\b", r"\bничего\b",
+        r"\bнигде\b", r"\bникак\b", r"\bневозможно\b",
     ]),
     ("scope", "warn", [
         r"\b(?:all|every|each|any|always|some|both|either)\b",
@@ -775,6 +778,18 @@ SELFTEST = [
      "The effect holds when p < 0.05.", "The effect holds.", {"scope.limit"}, set()),
     ("trailing period is not part of a path",
      "Edit config/app.yaml.", "Open and edit config/app.yaml.", set(), {"literal.path", "literal.filename"}),
+    ("dropped 'как правило' is an error (ru)",
+     "Как правило, индекс ускоряет запрос.", "Индекс ускоряет запрос.", {"modal.possibility"}, set()),
+    ("'обязательно должен' is one requirement",
+     "Параметр обязательно должен быть задан.", "Параметр должен быть задан.", set(), {"modal.require"}),
+    ("'не менее трёх' keeps its bound (word number)",
+     "Храните не менее трёх копий.", "Храните не менее 3 копий.", set(), {"scope.limit", "compare.op"}),
+    ("dropped 'не менее трёх' is an error (word number)",
+     "Храните не менее трёх копий.", "Храните копии.", {"scope.limit"}, set()),
+    ("'только если' -> 'если' loses the limit (ru)",
+     "Доступ открыт только если задание запущено.", "Доступ открыт, если задание запущено.", {"scope.limit"}, set()),
+    ("'не требует' equals 'не нужно'",
+     "Приложение не требует перезапуска.", "Перезапуск не нужно делать.", set(), {"modal.require"}),
 ]
 
 
