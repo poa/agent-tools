@@ -1,6 +1,7 @@
 ---
 name: refine-doc
 description: Refine an idea or a draft plan in the project docs (docs/ideas/, docs/plans/) through interview rounds and small experiments, and write the results back into that file. Use when the user asks to clarify, refine, stress-test or decide the open questions of an idea or plan document.
+disable-model-invocation: true
 ---
 
 # Refine an idea or plan document
@@ -21,6 +22,6 @@ The document is the only record. Write every fact and decision into it, not into
    - Move each settled question to "Decisions" with the answer and the reason.
    - Add the new questions the answers raise.
    - Change the affected sections (roles, steps, verification) to match.
-6. Stop when no open question changes what gets built. Then propose one next step: an experiment, moving the idea to `docs/plans/`, or an ADR from `docs/decisions/template.md`.
+6. Stop when no open question changes what gets built. Then propose one next step: an experiment, moving the idea to `docs/plans/`, or an ADR from `docs/adr/template.md`.
 
 Do not implement the plan or commit unless the user asks. Do not edit `archive/` folders.

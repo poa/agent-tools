@@ -1,6 +1,7 @@
 ---
 name: scaffold-project-docs
 description: Scaffold or adapt a project's docs workflow for ideas, plans, architecture decisions, and archives. Use when establishing reusable documentation conventions in a fresh or existing repository, rather than generating application code or CI.
+disable-model-invocation: true
 ---
 
 # Scaffold Project Docs
@@ -18,7 +19,7 @@ plans, ADRs, templates, and references before choosing locations.
 
 Reuse configured paths even if the files do not exist yet. In particular,
 `docs/adr/` and `docs/decisions/` serve the same purpose: preserve the chosen
-one, not both. Preserve existing glossary names and locations without creating
+one, not both. Use `docs/adr/` when the project has neither. Preserve existing glossary names and locations without creating
 a glossary. Do not impose a source layout, framework, or application structure.
 
 For conflicting conventions, ask which to keep. Do not rename or relocate
@@ -29,7 +30,7 @@ a request that already specifies the moves supplies that agreement.
 ## Scaffold the workflow
 
 Use [the docs index template](assets/docs-readme.md) for `docs/README.md` and
-[the ADR template](assets/adr-template.md) for `docs/decisions/template.md`.
+[the ADR template](assets/adr-template.md) for `docs/adr/template.md`.
 Adapt paths and examples to the resolved layout. Keep templates generic: do not
 copy the current project's name, stack, tracker, or infrastructure into them.
 

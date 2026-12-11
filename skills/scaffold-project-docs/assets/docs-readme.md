@@ -10,7 +10,7 @@ component documentation remain with their owners.
 | `ideas/archive/` | Completed or dropped ideas. | Same name, moved. |
 | `plans/` | Unfinished plans: draft, approved, or in progress. Include context, steps, and verification. | `YYYY-MM-DD-<slug>.md` for new plans. |
 | `plans/archive/` | Finished or dropped plans, kept as a record. | Same name, moved. |
-| `decisions/` | Architecture decision records (ADRs), one decision per file. | `NNNN-<slug>.md`, from [the template](decisions/template.md). |
+| `adr/` | Architecture decision records (ADRs), one decision per file. | `NNNN-<slug>.md`, from [the template](adr/template.md). |
 | `architecture/` | The current system: components, boundaries, data flow, and deployment. | `<slug>.md` |
 | `troubleshooting/` | Current diagnostic procedures and known issues. | `<slug>.md` |
 
@@ -28,7 +28,7 @@ outbound relative links. Keep plans with unresolved work active unless that work
 has been explicitly dropped or transferred to a linked successor. Preserve
 existing filenames; use the date format above for new plans.
 
-Accepted ADRs stay in `decisions/`; do not archive them or rewrite their decision
+Accepted ADRs stay in `adr/`; do not archive them or rewrite their decision
 and rationale. Record a changed decision in a new ADR linked to the old one.
 The old record may receive status updates, a superseding ADR link, and corrections
 to typos or links that preserve its meaning. Allocate the next unused sequential
