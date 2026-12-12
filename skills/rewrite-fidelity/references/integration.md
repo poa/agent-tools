@@ -2,16 +2,19 @@
 
 ## From another rewrite skill
 
-Add one step at the end of the rewrite skill's process. The wording below fits the `## Process` section of asd-ste100 and asd-ste100-ru.
+Add one step before the output step of the rewrite skill's process. The wording below is the one that asd-ste100 and asd-ste100-ru use.
 
 ```markdown
-5. If the rewrite-fidelity skill is installed, save the original and the rewrite to two files and run
-   `python3 <rewrite-fidelity>/scripts/fidelity.py original.txt rewrite.txt`.
-   Fix every error-level finding that is a real meaning change. Then do the claim check in
-   rewrite-fidelity's SKILL.md (Pass 2). Do not show this check to the user unless they asked for it.
+5. Check whether a `rewrite-fidelity` folder sits next to the folder of this skill. If it does, do this step
+   before you answer, even for a short text. First read the `SKILL.md` in the `rewrite-fidelity` folder.
+   Save the original text and the rewrite in two files. Run
+   `python3 "<rewrite-fidelity folder>/scripts/fidelity.py" original.txt rewrite.txt`. On Windows the command
+   is `python`. Then do Pass 2 (the claim check) from that `SKILL.md`. Fix every change of meaning. The answer
+   contains only the rewritten text. Do not add a line about the check, its result or what you fixed, unless
+   the user asked for it.
 ```
 
-The step says "if installed" so the host skill still works without it.
+The step tests for the folder, so the host skill still works without it. Keep the order (read `SKILL.md` first), one action per sentence, and the answer rule at the end: a shorter "if installed, run the script" wording lets a model skip Pass 2.
 
 ## In CI
 
