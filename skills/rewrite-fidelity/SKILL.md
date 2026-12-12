@@ -1,7 +1,8 @@
 ---
 name: rewrite-fidelity
 description: "Check that a rewrite, simplification or plain-language pass (English or Russian) kept the meaning of the original: numbers, code and identifiers, conditions, negations, requirement strength (must/should/may, должен/следует/можно), hedges (may have, возможно), bounds (at least vs at most), comparison direction, claim strength. Use after any rewrite, including asd-ste100 and asd-ste100-ru, and when asked: did the rewrite change the meaning, compare two versions of a text, fidelity check, не изменился ли смысл, сверь две версии. Not a style checker."
-version: 0.1.2-ru.1
+metadata:
+  version: 0.1.2-ru.1
 ---
 
 # Rewrite Fidelity
