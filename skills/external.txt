@@ -6,9 +6,8 @@
 # --claude: also link the skills into ~/.claude/skills.
 # Install with ./install.sh external-skills. Private sources go in agent-tools-priv/skills/external.txt.
 # raquezha/nothing skills are not here: the nothing bootstrap installs them.
-# Forks are not here either: they live in skills/<name>/, and their README has an Upstream section (source, base commit, update steps). Forks: rewrite-fidelity (meiluosi/rewrite-fidelity-skill), asd-ste100-ru (erwinete/asd-ste100-ru).
+# Forks are not here either: they live in skills/<name>/, and their README has an Upstream section (source, base commit, update steps). Forks: rewrite-fidelity (meiluosi/rewrite-fidelity-skill), asd-ste100-ru (erwinete/asd-ste100-ru), asd-ste100 (danyuchn/asd-ste100-skill).
 
-danyuchn/asd-ste100-skill
 danyuchn/first-principles-skill
 vercel-labs/skills
 # Claude Code gets Supermatt as a plugin, so it has no --claude.
