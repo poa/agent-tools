@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 The document is the only record. Write every fact and decision into it, not into chat notes or new files.
 
-1. Read the document and `docs/README.md`. Find its open questions. If it has none, list the unknowns between its goal and its steps, and add them as open questions.
+1. Read the document and `docs/README.md`. If `docs/` is missing, ask the user for the document path and do not create `docs/`. Find its open questions. If it has none, list the unknowns between its goal and its steps, and add them as open questions.
 2. Sort each question:
    - A fact: the answer is in the code, the tools, the docs or the web. Find it yourself, or with a subagent if one is available. Never ask the user for a fact.
    - A decision: the user must choose.
