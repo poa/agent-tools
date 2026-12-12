@@ -7,14 +7,14 @@ This copy is a fork of [danyuchn/asd-ste100-skill](https://github.com/danyuchn/a
 | | |
 |---|---|
 | Based on upstream commit | `c5026c9e262e62bf8c500a46a195a92b2469765f` (plugin version 0.4.1) |
-| Changed here | `SKILL.md`, Process step 5: run the `rewrite-fidelity` check before the answer. The old steps 5 and 6 are now steps 6 and 7. |
-| Not changed | Everything else, including `scripts/ste-lint.py` and the rules. |
+| Changed here | `SKILL.md`: description widened with casual triggers and exclusions. Process step 5 runs the `rewrite-fidelity` check before the answer (the old steps 5 and 6 are now steps 6 and 7). Trimmed from 17 KB to 10 KB: the Source and Scope detail, the lexical table with its "why" column and the full linter text moved to `references/writing-rules.md`. The rules and guardrails are kept. |
+| Not changed | `scripts/ste-lint.py`, `examples/`, and the rules themselves. |
 
 Updating from upstream. This fork is not in `external.txt`: `install-external.sh` would install the original over it. Port changes by hand:
 
 1. Check for news: `git ls-remote https://github.com/danyuchn/asd-ste100-skill HEAD`. If the hash equals the base commit above, stop.
 2. Clone it into a temp folder and list the changes: `git log --oneline c5026c9..HEAD` and `git diff c5026c9..HEAD`.
-3. Copy upstream changes over this folder file by file. Keep Process step 5 in `SKILL.md`: re-apply it if the Process section changed.
+3. Copy upstream changes over this folder file by file. Keep Process step 5, the description and the trim in `SKILL.md`: merge upstream text by hand, and test a trim of `SKILL.md` before you keep it (see ADR 0002 in the private repo).
 4. Run `python3 scripts/ste-lint.py examples/before-after.md` and compare with the results before the update.
 5. Set the new base commit and version in the table.
 
