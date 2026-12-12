@@ -1,6 +1,6 @@
 ---
 name: asd-ste100
-description: "Use when English text must be parsed without a human to resolve ambiguity — tool descriptions, error messages, inter-agent instructions, system prompts, status reports — and misreading has a real cost, or when text reads as dense, hedged, or easy to misparse. Triggers: disambiguate, STE100 rewrite, apply Simplified Technical English, plain-language rewrite, controlled-language rewrite, rewrite so an agent cannot misread this. Not for creative or marketing copy."
+description: "Rewrite English text so it cannot be misread: tool descriptions, error messages, system prompts, inter-agent instructions, status messages, README and docs wording. Use when text must be parsed without a human to resolve ambiguity and misreading has a real cost, and whenever the user asks to make text clearer, plainer, shorter, less wordy or less hedged, or to remove jargon, marketing words or hedges, even if they never name a standard. Also for Simplified Technical English, ASD-STE100, disambiguate, plain-language or controlled-language rewrites. Not for Russian text (use asd-ste100-ru), creative or marketing copy, typo fixes, translation, or checking whether a rewrite kept the meaning (use rewrite-fidelity)."
 metadata:
   version: 0.4.1
 ---
