@@ -133,13 +133,15 @@ The footer color palette is in [`guides/customization.md`](guides/customization.
 
 ### Install on another machine
 
-```bash
-git clone <agent-tools remote>
-cd agent-tools
-./install.sh pi   # symlinks the extensions, keybindings and user rules
-```
+Pi also uses [nothing](https://github.com/raquezha/nothing): the `pi` shell function, mindsets and the pi-only skills. Its clone lives in `~/.agents-git/nothing`, and the private `pi/settings.json` loads its skills from `~/.agents-git/nothing/packages`, so Codex and OpenCode do not see them. No installer here clones it or runs its bootstrap: the bootstrap runs third-party code and resets `~/.agents/skills` and `~/.pi/agent/{skills,extensions,prompts,themes}`. Run the steps in this order:
 
-Then in Pi: run `/reload`, then `/status-bar` (turns on the custom footer).
+1. `git clone https://github.com/raquezha/nothing ~/.agents-git/nothing`
+2. `cd ~/.agents-git/nothing && ./bootstrap.sh`. It writes the `~/.zshrc` source line and the `~/.local/bin` links from the clone's own path. On a later run, add `--no-reset-pi`, or run steps 4 and 5 again.
+3. Apply the WSL patch, see [nopaste clipboard fix (WSL)](#nopaste-clipboard-fix-wsl).
+4. `git clone <agent-tools remote> && cd agent-tools && ./install.sh pi`: symlinks the extensions, keybindings and user rules, and merges the settings with the nothing skills path.
+5. `skills/install-external.sh`: the external skills, see [`skills/external.txt`](skills/external.txt).
+
+Then in Pi: run `/reload`, then `/status-bar` (turns on the custom footer). `pi/install.sh` warns when `~/.agents-git/nothing` is missing.
 
 ### Notes
 
@@ -151,8 +153,8 @@ Then in Pi: run `/reload`, then `/status-bar` (turns on the custom footer).
 
 ### nopaste clipboard fix (WSL)
 
-The patch for pasting screenshots in WSL is [`patches/nopaste-wsl.patch`](patches/nopaste-wsl.patch). `pi/install.sh` does NOT apply it, because the code lives in a separate repo, `~/nothing`:
+The patch for pasting screenshots in WSL is [`patches/nopaste-wsl.patch`](patches/nopaste-wsl.patch). `pi/install.sh` does NOT apply it, because the code lives in a separate repo, `~/.agents-git/nothing`:
 
 ```bash
-cd ~/nothing && git apply <agent-tools>/patches/nopaste-wsl.patch
+cd ~/.agents-git/nothing && git apply <agent-tools>/patches/nopaste-wsl.patch
 ```

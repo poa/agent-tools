@@ -66,6 +66,7 @@ for name in models.json mcp.json; do
   echo "linked: $dst -> $src"
 done
 [[ -n $PRIVATE_DIR ]] || echo "No private repo (AGENT_TOOLS_PRIVATE or ../agent-tools-priv): installed the public settings only"
+[[ -d $HOME/.agents-git/nothing ]] || echo "warning: ~/.agents-git/nothing is missing, so pi has no nothing skills or shell function. See \"Install on another machine\" in README.md." >&2
 
 cat <<'EOF'
 
@@ -73,6 +74,6 @@ Done. Run `/reload` in pi, then `/status-bar` to enable the custom footer.
 
 Reminder: the nopaste clipboard fix is NOT installed by this script. To apply it
 after cloning this repo (and pulling the nothing repo), run:
-  git apply patches/nopaste-wsl.patch   # inside ~/nothing
+  git apply patches/nopaste-wsl.patch   # inside ~/.agents-git/nothing
 See "nopaste clipboard fix (WSL)" in README.md.
 EOF
