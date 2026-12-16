@@ -2,7 +2,7 @@
  * Custom Status Bar Extension
  * Two-line footer:
  *   user@host:cwd  ⎇ branch            time: 23m, done: 16:26  session
- *   ↑in ↓out RcacheRead CH% t/s ctx%:used/window    model • thinking
+ *   ↑in ↓out RcacheRead CH% t/s ctx%:used/window    RL 8/10 • model • thinking
  * ctx % colored: green 0-49, yellow 50-79, red 80-100
  * CH % colored:  green 80-100, yellow 50-79, red 0-49
  * Usage: /status-bar to toggle. Installed as a global extension.
@@ -94,6 +94,7 @@ const state = {
 	startTime: 0, // ms epoch of the current task (agent_start)
 	doneTime: 0, // ms epoch when the task settled (agent_settled)
 	tui: null as any, // set by the footer factory, used to re-render on task end
+	ratelimit: "", // "RL 8/10, 461k/500k" from provider response headers
 };
 
 function pad2(n: number) {
@@ -156,6 +157,33 @@ export default function (pi: ExtensionAPI) {
 		}
 		state.lastMsgTime = now;
 		state.lastOutput = msg.usage.output || 0;
+	});
+
+	// Track remaining provider quota from x-ratelimit-* response headers.
+	pi.on("after_provider_response", (event) => {
+		const headers = (event as { headers?: Record<string, string> }).headers;
+		if (!headers) return;
+		// Case-insensitive lookup: header names here are provider-dependent.
+		const get = (k: string) => {
+			if (headers[k] !== undefined) return headers[k];
+			const lower = k.toLowerCase();
+			for (const key of Object.keys(headers)) {
+				if (key.toLowerCase() === lower) return headers[key];
+			}
+			return undefined;
+		};
+		const req = get("x-ratelimit-remaining-requests");
+		const tok = get("x-ratelimit-remaining-tokens");
+		if (req === undefined && tok === undefined) return;
+		const fmt = (n: string | undefined) => {
+			const v = Number(n);
+			return n === undefined || !Number.isFinite(v) ? "?" : formatTokens(v);
+		};
+		const parts = [`RL ${req ?? "?"}/${get("x-ratelimit-limit-requests") ?? "?"}`];
+		if (tok !== undefined || get("x-ratelimit-limit-tokens") !== undefined)
+			parts.push(`${fmt(tok)}/${fmt(get("x-ratelimit-limit-tokens"))}`);
+		state.ratelimit = parts.join(", ");
+		if (state.enabled) state.tui?.requestRender();
 	});
 
 	function enable(ctx: ExtensionContext) {
@@ -242,7 +270,8 @@ export default function (pi: ExtensionAPI) {
 					}
 
 					const statsLeft = parts.filter(Boolean).join(" ");
-					const right = `${theme.fg("text", model)}${theme.fg("dim", thinking)}`;
+					const rl = state.ratelimit ? `${theme.fg("dim", state.ratelimit)}${theme.fg("dim", " • ")}` : "";
+					const right = `${rl}${theme.fg("text", model)}${theme.fg("dim", thinking)}`;
 					const pad = " ".repeat(Math.max(1, width - visibleWidth(statsLeft) - visibleWidth(right)));
 					const line2 = statsLeft + pad + right;
 
