@@ -23,8 +23,12 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 // The probe measured 55-58 min, so the ping at TTL - 5 min lands inside the real window.
 const TTL_MS = 60 * 60_000;
 const LEAD_MS = 5 * 60_000;
-// Wait at least this long after a failed ping before trying again.
-const RETRY_MS = 10 * 60_000;
+// Wait this long after a failed ping before trying again (a 429 waits its retry-after instead).
+const RETRY_MS = 60_000;
+// Stop retrying after this age of the cache: the probe saw a hit at 58 min and a miss at 60.
+const DEADLINE_MS = 58 * 60_000;
+// Random delay added to each scheduled ping, so idle sessions on one key do not ping in the same minute.
+const JITTER_MS = 60_000;
 // Live countdown refresh, like usage-footer's REDRAW_EVERY_MS.
 const TICK_MS = 30_000;
 // Warm pings per user message, like usage-footer's maxIdlePings (default 3).
@@ -116,6 +120,7 @@ const clearTimer = (l: Lease) => {
 
 const arm = (l: Lease, at: number, mode: "running" | "retry") => {
   clearTimer(l);
+  if (mode === "running") at += Math.random() * JITTER_MS;
   l.nextPingAt = at;
   l.mode = mode;
   const delay = at - Date.now();
@@ -142,6 +147,7 @@ async function ping(l: Lease) {
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   timeout.unref?.();
   let usage: Usage | undefined;
+  let retryAfterMs = 0;
   try {
     const message = await l.ctx.modelRegistry
       .streamSimple(model, proj.messages, {
@@ -150,9 +156,14 @@ async function ping(l: Lease) {
         disableContinuation: true,
         maxRetries: 0,
         signal: controller.signal,
+        onResponse: (r) => {
+          const s = Number(r.headers["retry-after"]);
+          if (r.status === 429 && Number.isFinite(s)) retryAfterMs = s * 1000;
+        },
       })
       .result();
-    usage = message.usage;
+    // An error or abort resolves with a zero-usage message; it is a failed ping, not a cold one.
+    usage = message.stopReason === "error" || message.stopReason === "aborted" ? undefined : message.usage;
   } catch {
     usage = undefined;
   }
@@ -188,8 +199,15 @@ async function ping(l: Lease) {
     );
     return;
   }
+  const retryAt = Date.now() + Math.max(RETRY_MS, retryAfterMs);
+  if (retryAt > l.lastRequestAt + DEADLINE_MS) {
+    l.pausedBy = "failed";
+    updateStatus(l);
+    l.ctx.ui.notify("cache-warm-ping: no retry fits before the cache ends; paused until your next message", "error");
+    return;
+  }
   updateStatus(l);
-  arm(l, Date.now() + RETRY_MS, "retry");
+  arm(l, retryAt, "retry");
 }
 
 export default function (pi: ExtensionAPI): void {
