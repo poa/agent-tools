@@ -27,8 +27,9 @@ private backup and the live file, with the live lines as +; save it
 with codex/install.sh --backup. An install prints each live JSON value
 it overwrites and keeps the previous file as .bak.
 
-Each agent also gets the repo skills (skills/*/) linked into its
-skills folder. Re-run after you add or remove a skill.
+Each agent also gets the repo skills (skills/*/) and the private
+skills (agent-tools-priv/skills/*/) linked into its skills folder.
+Re-run after you add or remove a skill.
 
 Separate steps that need network access and run third-party code:
   external-skills  skills/install-external.sh: the skills in skills/external.txt
