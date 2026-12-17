@@ -56,6 +56,62 @@ Use named ANSI colors where supported. If a Codex UI component requires hex valu
 }
 ```
 
+`_POA v5` changes one color: a lighter `green` (`#5CD64A`), so `blue` on `green` (the `ls` color for world-writable directories, `34;42`) reaches 2.6:1 instead of 1.25:1. `green` text on the background rises from 3.6:1 to 7.5:1. `green` is now closer to `brightGreen` (1.5:1 between them).
+
+```json
+{
+  "name": "_POA v5 light green",
+  "black": "#0F0F0C",
+  "red": "#E66077",
+  "green": "#5CD64A",
+  "yellow": "#F0C028",
+  "blue": "#5769CE",
+  "purple": "#D16BD7",
+  "cyan": "#60D0E6",
+  "white": "#C6C7BE",
+  "brightBlack": "#777777",
+  "brightRed": "#FF9999",
+  "brightGreen": "#99FFAA",
+  "brightYellow": "#FFF618",
+  "brightBlue": "#99AAFF",
+  "brightPurple": "#F2B2FE",
+  "brightCyan": "#99FFEE",
+  "brightWhite": "#FFFFE7",
+  "background": "#2E2B22",
+  "foreground": "#CCC9BC",
+  "cursorColor": "#F24A4A",
+  "selectionBackground": "#4A4636"
+}
+```
+
+`_POA v6` also lifts `red` (`#EE647B`, 4.5:1 on the background) and `blue` (`#6376E0`, 3.5:1 instead of 2.9:1). `blue` on `green` falls to 2.2:1: a lighter `blue` reads better on the background but worse on `green`. No palette gets both above 4.5:1. Black text on every background color stays at 4.7:1 or more (`blue` 4.75:1, the others above 6:1), so `ls` entries such as `ow=30;42` stay readable.
+
+```json
+{
+  "name": "_POA v6 contrast",
+  "black": "#0F0F0C",
+  "red": "#EE647B",
+  "green": "#5CD64A",
+  "yellow": "#F0C028",
+  "blue": "#6376E0",
+  "purple": "#D16BD7",
+  "cyan": "#60D0E6",
+  "white": "#C6C7BE",
+  "brightBlack": "#777777",
+  "brightRed": "#FF9999",
+  "brightGreen": "#99FFAA",
+  "brightYellow": "#FFF618",
+  "brightBlue": "#99AAFF",
+  "brightPurple": "#F2B2FE",
+  "brightCyan": "#99FFEE",
+  "brightWhite": "#FFFFE7",
+  "background": "#2E2B22",
+  "foreground": "#CCC9BC",
+  "cursorColor": "#F24A4A",
+  "selectionBackground": "#4A4636"
+}
+```
+
 ## Footer info
 
 Source: screenshot of the shell prompt line, background `#2E2B22` (palette `background`).
