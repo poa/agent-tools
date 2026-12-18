@@ -56,14 +56,14 @@ Use named ANSI colors where supported. If a Codex UI component requires hex valu
 }
 ```
 
-`_POA v5` changes one color: a lighter `green` (`#5CD64A`), so `blue` on `green` (the `ls` color for world-writable directories, `34;42`) reaches 2.6:1 instead of 1.25:1. `green` text on the background rises from 3.6:1 to 7.5:1. `green` is now closer to `brightGreen` (1.5:1 between them).
+`_POA v5` changes one color: a lighter, calmer `green` (`#5FAF87`, the green the usage footer shows), so `blue` on `green` (the `ls` color for world-writable directories, `34;42`) reaches 1.85:1 instead of 1.25:1. `green` text on the background rises from 3.6:1 to 5.4:1, and black text on `green` reaches 7.3:1. The hue moves toward teal, so `green` is closer to `cyan` (1.5:1 between them).
 
 ```json
 {
-  "name": "_POA v5 light green",
+  "name": "_POA v5 footer green",
   "black": "#0F0F0C",
   "red": "#E66077",
-  "green": "#5CD64A",
+  "green": "#5FAF87",
   "yellow": "#F0C028",
   "blue": "#5769CE",
   "purple": "#D16BD7",
@@ -84,7 +84,7 @@ Use named ANSI colors where supported. If a Codex UI component requires hex valu
 }
 ```
 
-`_POA v6` also lifts `red` (`#EE647B`, 4.5:1 on the background) and `blue` (`#6376E0`, 3.5:1 instead of 2.9:1). `blue` on `green` falls to 2.2:1: a lighter `blue` reads better on the background but worse on `green`. No palette gets both above 4.5:1. Black text on every background color stays at 4.7:1 or more (`blue` 4.75:1, the others above 6:1), so `ls` entries such as `ow=30;42` stay readable.
+`_POA v6` is the high-contrast variant. It uses a brighter `green` (`#5CD64A`: 7.5:1 on the background, 1.5:1 from `brightGreen`) and lifts `red` (`#EE647B`, 4.5:1 on the background) and `blue` (`#6376E0`, 3.5:1 instead of 2.9:1). `blue` on `green` falls to 2.2:1: a lighter `blue` reads better on the background but worse on `green`. No palette gets both above 4.5:1. Black text on every background color stays at 4.7:1 or more (`blue` 4.75:1, the others above 6:1), so `ls` entries such as `ow=30;42` stay readable.
 
 ```json
 {
@@ -154,8 +154,11 @@ Path should be compacted if not enough room for full path. Sample: `~/p/t/t/proj
 | Usage window 7d | `19% 7d` | Share of the subscription quota used in the rolling 7-day window, when available | The percentage uses the context usage thresholds. The `7d` label uses `brightBlack`. |
 | Model | `<model>` | Model ID, e.g. `DeepSeek-V4-Flash` | `text` |
 | Thinking level | `• high` | Shown only when the model supports reasoning and thinking is not `off` | `dim` |
+| Provider quota | `RL 8/10, 461k/500k` | Remaining requests and prompt tokens in the provider's rate-limit window, from the `x-ratelimit-*` response headers (`after_provider_response`). Shown only in Pi, and only when the provider sends the headers (the internal model's proxy does); `?` for a missing value | `dim` |
 
 Token counting (`formatTokens`): `< 1k` raw number; `< 10k` one decimal + `k`; `< 1M` rounded + `k`; from `1M` one decimal + `M`. Percentages (`CH`, context) have one decimal.
+
+The provider quota (RL) row is Pi-specific: the status bar in `pi/extensions/status-bar.ts` reads the `x-ratelimit-*` headers, which the internal model's proxy sends for per-user quotas. Public models do not send them, so the row is absent for them. See the README Pi section for the measured behavior of that quota (window, 429 `retry-after`, pacing).
 
 **Legend for color tokens used above**
 
