@@ -8,10 +8,11 @@ component documentation remain with their owners.
 |---|---|---|
 | `ideas/` | Open ideas, questions, and observations, one per file. | `YYYY-MM-DD-<slug>.md` |
 | `ideas/archive/` | Completed or dropped ideas. | Same name, moved. |
+| `ideation/` | Reports from the `ideate` skill: ranked ideas and cut ideas, one snapshot per run. Move a survivor worth keeping to `ideas/`. | `YYYY-MM-DD-<topic>.md` |
 | `plans/` | Unfinished plans: draft, approved, or in progress. Include context, steps, and verification. | `YYYY-MM-DD-<slug>.md` for new plans. |
 | `plans/archive/` | Finished or dropped plans, kept as a record. | Same name, moved. |
 | `adr/` | Architecture decision records (ADRs), one decision per file. | `NNNN-<slug>.md`, from [the template](adr/template.md). |
-| `architecture/` | The current system: components, boundaries, data flow, and deployment. | `<slug>.md` |
+| `arch/` | The current system: components, boundaries, data flow, and deployment. | `<slug>.md` |
 | `troubleshooting/` | Current diagnostic procedures and known issues. | `<slug>.md` |
 
 ## Lifecycle
@@ -33,3 +34,5 @@ and rationale. Record a changed decision in a new ADR linked to the old one.
 The old record may receive status updates, a superseding ADR link, and corrections
 to typos or links that preserve its meaning. Allocate the next unused sequential
 number across all ADRs, including superseded ones. Do not reuse numbers.
+
+`arch/` describes the system as it is now and is edited in place. `adr/` records why a decision was made and is never rewritten. When a new ADR changes the system, update the matching `arch/` page in the same change.

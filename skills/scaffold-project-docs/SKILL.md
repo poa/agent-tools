@@ -22,6 +22,11 @@ Reuse configured paths even if the files do not exist yet. In particular,
 one, not both. Use `docs/adr/` when the project has neither. Preserve existing glossary names and locations without creating
 a glossary. Do not impose a source layout, framework, or application structure.
 
+`docs/ideas/` is the backlog: one idea per file, kept for later. Do not scaffold
+or merge `docs/ideation/`: the supermatt `ideate` skill writes ranked reports
+there, one dated snapshot per run. Leave those files in place. A survivor worth
+keeping becomes a new file in `docs/ideas/`.
+
 For conflicting conventions, ask which to keep. Do not rename or relocate
 existing documents during ordinary setup. If migration is requested, show the
 source/destination map and obtain agreement on unresolved moves before editing;
